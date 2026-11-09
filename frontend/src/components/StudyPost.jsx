@@ -64,7 +64,8 @@ export default function StudyPost({ study, action, preview = false, onChange }) 
       <div style={{ minWidth: 0 }}>
         <div className="post-head">
           <b>{p.author.name}</b>
-          <span className="muted">· {p.author.course} · {preview ? 'now' : timeAgo(p.created_at)}</span>
+          <span className="muted">· {p.author.course}</span>
+          <span className="muted" style={{ flex: 'none' }}>· {preview ? 'now' : timeAgo(p.created_at)}</span>
         </div>
         {p.caption && <p className="caption">{p.caption}</p>}
         <div className={`study-card ${preview ? '' : 'clickable'}`} onClick={open}>
