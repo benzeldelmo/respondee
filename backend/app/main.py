@@ -313,7 +313,9 @@ def create_app(seed: bool = True) -> FastAPI:
         store.comments[c.id] = c
         return comment_out(c)
 
-    app.state.current_user = current_user
+    if seed:
+        from .seed import seed as run_seed
+        run_seed(store)
     return app
 
 
