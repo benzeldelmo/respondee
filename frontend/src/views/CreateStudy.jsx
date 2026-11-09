@@ -64,7 +64,7 @@ export default function CreateStudy() {
   const preview = {
     id: 'preview', title: f.title, category: f.category, deadline: f.deadline, criteria: crit,
     required_respondents: req || 1, reward, est_minutes: Math.max(1, Math.ceil(questions.reduce((s, q) => s + (q.type === 'text' ? 30 : 15), 0) / 60)),
-    post: { author: { name: me.name, course: me.profile?.course || '' }, caption: f.caption, created_at: Date.now() / 1000, heart_count: 0, hearted: false, comment_count: 0, answered_count: 0 },
+    post: { author: { name: me.name, program: me.profile?.program || '' }, caption: f.caption, created_at: Date.now() / 1000, heart_count: 0, hearted: false, comment_count: 0, answered_count: 0 },
   }
 
   return (
