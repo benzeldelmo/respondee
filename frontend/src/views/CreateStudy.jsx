@@ -13,7 +13,8 @@ const Q_LABEL = { mc: 'Multiple choice', likert: 'Likert 1–5', text: 'Short an
 export default function CreateStudy() {
   const { me, refreshMe, toast } = useApp()
   const [f, setF] = useState({
-    caption: '', title: '', abstract: '', category: 'technology', deadline: '',
+    caption: '', title: '', abstract: '', category: 'technology',
+    deadline: new Date(Date.now() + 14 * 864e5).toISOString().slice(0, 10),
     eligibility_text: '', required_respondents: 10, budget: 20,
   })
   const [crit, setCrit] = useState(EMPTY_CRIT)
@@ -97,8 +98,8 @@ export default function CreateStudy() {
             <label htmlFor="elig">Describe your respondents</label>
             <textarea id="elig" className="textarea" style={{ minHeight: 64 }} placeholder="e.g. 3rd-year IT students aged 19–22" value={f.eligibility_text} onChange={set('eligibility_text')} />
           </div>
-          <button type="button" className="btn btn-ghost" disabled={!f.eligibility_text.trim() || aiState.busy} onClick={interpret} style={{ alignSelf: 'flex-start' }}>
-            <Sparkles size={18} aria-hidden="true" /> {aiState.busy ? 'Reading…' : 'Interpret with AI'}
+          <button type="button" className="btn btn-ghost" disabled={!f.eligibility_text.trim() || aiState.busy} aria-busy={aiState.busy} onClick={interpret} style={{ alignSelf: 'flex-start' }}>
+            <Sparkles size={18} aria-hidden="true" /> Interpret with AI
           </button>
           {aiState.error && <p className="notice warn" role="alert">AI couldn't read this right now. Set the criteria below yourself.</p>}
           {aiState.done && <p className="hint">AI filled these in. Check them before you publish.</p>}
@@ -170,7 +171,8 @@ export default function CreateStudy() {
         </div>
 
         {error && <p className="notice bad" role="alert">{error}</p>}
-        <button className="btn btn-brand btn-block" disabled={!ready || busy}>{busy ? 'Publishing…' : `Publish and hold ${budget} tokens`}</button>
+        <button className="btn btn-brand btn-block" disabled={!ready || busy} aria-busy={busy}>Publish · hold {budget} tokens</button>
+        {!ready && !busy && <p className="hint" style={{ textAlign: 'center' }}>Add a title, abstract, deadline and at least one finished question to publish.</p>}
       </form>
     </>
   )

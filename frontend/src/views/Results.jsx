@@ -8,17 +8,22 @@ export default function Results({ id }) {
   const [data, setData] = useState(null)
   const [error, setError] = useState('')
   const [ai, setAi] = useState({ stage: 'idle', text: '', error: '' }) // idle | confirm | busy | done
+  const [reviewing, setReviewing] = useState(null)
 
   const load = () => api(`/studies/${id}/results`).then(setData).catch((e) => setError(e.message))
   useEffect(() => { load() }, [id])
 
   async function review(rid, verb) {
+    setReviewing(rid + verb)
     try {
       await api(`/responses/${rid}/${verb}`, { method: 'POST' })
-      toast(verb === 'approve' ? 'Approved. The respondent was paid.' : 'Rejected. The reward stays in your study budget.')
-      load()
+      toast(verb === 'approve' ? 'Approved. The respondent was paid.' : data.study.status === 'closed' ? 'Rejected. The reward went back to your wallet.' : 'Rejected. The reward stays in your study budget.')
+      await load()
+      refreshMe()
     } catch (e) {
       toast(e.message)
+    } finally {
+      setReviewing(null)
     }
   }
 
@@ -76,8 +81,8 @@ export default function Results({ id }) {
                   {r.flags.map((f) => <span key={f} className="chip chip-flag" style={{ marginRight: 6 }}>{f}</span>)}
                   <p className="hint" style={{ marginTop: 6 }}>Took {Math.round(r.duration_seconds)}s · response {r.id}</p>
                 </div>
-                <button className="btn btn-ghost btn-sm" onClick={() => review(r.id, 'reject')}>Reject</button>
-                <button className="btn btn-dark btn-sm" onClick={() => review(r.id, 'approve')}>Approve</button>
+                <button className="btn btn-ghost btn-sm" disabled={!!reviewing} aria-busy={reviewing === r.id + 'reject'} onClick={() => review(r.id, 'reject')}>Reject</button>
+                <button className="btn btn-dark btn-sm" disabled={!!reviewing} aria-busy={reviewing === r.id + 'approve'} onClick={() => review(r.id, 'approve')}>Approve</button>
               </div>
             ))}
           </section>

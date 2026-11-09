@@ -46,7 +46,7 @@ export default function Comments({ studyId }) {
       <form className="composer" onSubmit={send}>
         <label htmlFor="comment" className="sr-only">Write a comment</label>
         <input id="comment" className="input" placeholder="Write a comment" value={text} maxLength={500} onChange={(e) => setText(e.target.value)} />
-        <button className="btn btn-dark" disabled={busy || !text.trim()} aria-label="Send comment"><SendHorizontal size={18} aria-hidden="true" /></button>
+        <button className="btn btn-dark" disabled={busy || !text.trim()} aria-busy={busy} aria-label="Send comment"><SendHorizontal size={18} aria-hidden="true" /></button>
       </form>
       {error && <p className="error" role="alert">{error}</p>}
     </section>

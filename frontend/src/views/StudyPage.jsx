@@ -6,7 +6,7 @@ import Comments from '../components/Comments'
 import StudyPost from '../components/StudyPost'
 
 export default function StudyPage({ id }) {
-  const { me, refreshMe, toast } = useApp()
+  const { me, refreshMe, celebrate } = useApp()
   const [study, setStudy] = useState(null)
   const [error, setError] = useState('')
   const [stage, setStage] = useState('intro') // intro | answering | done
@@ -42,8 +42,13 @@ export default function StudyPage({ id }) {
       const r = await api(`/studies/${id}/responses`, { method: 'POST', body: { answers } })
       setResult(r)
       setStage('done')
-      if (r.status === 'valid') toast(`+${r.reward} tokens added to your wallet`)
-      refreshMe()
+      await refreshMe()
+      if (r.status === 'valid') celebrate({
+        amount: r.reward,
+        title: `Thank you, ${me.name.split(' ')[0]}!`,
+        body: `Your answers to "${study.title}" are in, and the tokens are already in your wallet.`,
+        primary: { label: 'Find another study', href: '#/' },
+      })
       window.scrollTo({ top: 0 })
     } catch (err) {
       setSubmitError(err.message)
@@ -65,10 +70,12 @@ export default function StudyPage({ id }) {
   if (!study) return <>{header}<div className="skeleton" style={{ height: 320, margin: 16 }} /></>
 
   const own = study.owner_id === me.id
-  const answeredAll = study.questions.every((q) => {
+  const isAnswered = (q) => {
     const v = answers[q.id]
-    return q.type === 'text' ? typeof v === 'string' && v.trim() : v !== undefined
-  })
+    return q.type === 'text' ? typeof v === 'string' && !!v.trim() : v !== undefined
+  }
+  const answeredCount = study.questions.filter(isAnswered).length
+  const answeredAll = answeredCount === study.questions.length
   const closed = study.status !== 'open' || study.post.answered_count >= study.required_respondents
   const action = own
     ? <a className="btn btn-dark btn-sm" href={`#/results/${study.id}`}>View results</a>
@@ -101,9 +108,10 @@ export default function StudyPage({ id }) {
                   <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
                   <span>I agree to take part. My answers are used only for this study and shown to the researcher without my name.</span>
                 </label>
-                <button className="btn btn-brand btn-block" disabled={!consent || busy} onClick={start}>
-                  {busy ? 'Starting…' : `Start · earn ${study.reward} tokens`}
+                <button className="btn btn-brand btn-block" disabled={!consent || busy} aria-busy={busy} onClick={start}>
+                  Start · earn {study.reward} tokens
                 </button>
+                {!consent && <p className="hint" style={{ textAlign: 'center' }}>Tick the box above to start.</p>}
               </>
             )}
             {submitError && <p className="error" role="alert">{submitError}</p>}
@@ -112,11 +120,16 @@ export default function StudyPage({ id }) {
 
         {stage === 'answering' && (
           <form className="section" onSubmit={submit} style={{ gap: 28 }}>
+            <div className="q-progress" aria-live="polite">
+              <div className="meter" aria-hidden="true"><i style={{ width: `${(answeredCount / study.questions.length) * 100}%` }} /></div>
+              <span className="num">{answeredCount} of {study.questions.length} answered</span>
+            </div>
             {study.questions.map((q, i) => (
               <Question key={q.id} n={i + 1} q={q} value={answers[q.id]} onChange={(v) => setAnswers({ ...answers, [q.id]: v })} />
             ))}
             {submitError && <p className="error" role="alert">{submitError}</p>}
-            <button className="btn btn-brand btn-block" disabled={!answeredAll || busy}>{busy ? 'Submitting…' : 'Submit answers'}</button>
+            <button className="btn btn-brand btn-block" disabled={!answeredAll || busy} aria-busy={busy}>Submit answers</button>
+            {!answeredAll && <p className="hint" style={{ textAlign: 'center' }}>{study.questions.length - answeredCount === 1 ? '1 question left' : `${study.questions.length - answeredCount} questions left`}</p>}
           </form>
         )}
 

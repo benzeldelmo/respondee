@@ -89,8 +89,9 @@ def create_app(seed: bool = True) -> FastAPI:
         email = body.email.strip().lower()
         if not email.endswith(DOMAIN) or len(email) == len(DOMAIN):
             raise HTTPException(400, f"Use your BatStateU email ({DOMAIN})")
-        if any(u.email == email for u in store.users.values()):
-            raise HTTPException(409, "That email already has an account")
+        existing = next((u for u in store.users.values() if u.email == email), None)
+        if existing:  # demo has no passwords: same email = log back in
+            return user_out(existing)
         user = User(id=store.new_id("u"), email=email, name=body.name.strip())
         store.users[user.id] = user
         tokens.credit(store, user.id, 15, "welcome", "Welcome bonus")

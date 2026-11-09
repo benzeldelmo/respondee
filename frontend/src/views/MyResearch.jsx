@@ -8,11 +8,13 @@ export default function MyResearch() {
   const [items, setItems] = useState(null)
   const [error, setError] = useState('')
   const [confirming, setConfirming] = useState(null)
+  const [closing, setClosing] = useState(false)
 
   const load = () => api('/my-studies').then(setItems).catch((e) => setError(e.message))
   useEffect(() => { load() }, [])
 
   async function close(s) {
+    setClosing(true)
     try {
       const r = await api(`/studies/${s.id}/close`, { method: 'POST' })
       toast(`Study closed. ${s.held - r.held} tokens returned.`)
@@ -21,6 +23,8 @@ export default function MyResearch() {
       load()
     } catch (e) {
       toast(e.message)
+    } finally {
+      setClosing(false)
     }
   }
 
@@ -50,7 +54,7 @@ export default function MyResearch() {
             <div className="notice warn mine-row" style={{ marginBottom: 16, display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center' }}>
               <span style={{ flex: '1 1 220px' }}>Close this study? No new responses, and unused tokens come back to you.</span>
               <button className="btn btn-ghost btn-sm" onClick={() => setConfirming(null)}>Cancel</button>
-              <button className="btn btn-dark btn-sm" onClick={() => close(s)}>Close study</button>
+              <button className="btn btn-dark btn-sm" disabled={closing} aria-busy={closing} onClick={() => close(s)}>Close study</button>
             </div>
           )}
         </div>

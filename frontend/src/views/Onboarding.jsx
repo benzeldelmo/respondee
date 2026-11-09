@@ -7,7 +7,7 @@ import { go } from '../router'
 const COURSES = ['BS Information Technology', 'BS Computer Science', 'BS Nursing', 'BS Education', 'BS Business Administration', 'BS Psychology', 'BS Civil Engineering']
 
 export default function Onboarding({ edit = false }) {
-  const { me, setUser, toast, signOut } = useApp()
+  const { me, setUser, toast, signOut, celebrate } = useApp()
   const p = me?.profile || {}
   const [form, setForm] = useState({
     course: p.course || '', year_level: p.year_level || '', age: p.age || '', sex: p.sex || '', interests: p.interests || [],
@@ -26,8 +26,14 @@ export default function Onboarding({ edit = false }) {
       const first = !me.profile
       const u = await api('/me/profile', { method: 'PUT', body: { ...form, year_level: +form.year_level, age: +form.age } })
       setUser(u)
-      toast(first ? '+5 tokens for finishing your profile' : 'Profile saved')
       go('/')
+      if (first) celebrate({
+        amount: u.balance,
+        title: `Welcome to Respondee, ${u.name.split(' ')[0]}!`,
+        body: 'Your profile is done, so your feed now shows studies you qualify for. Answer one to earn more tokens.',
+        primary: { label: 'See studies for you', href: '#/' },
+      })
+      else toast('Profile saved')
     } catch (err) {
       setError(err.message)
     } finally {
@@ -81,7 +87,8 @@ export default function Onboarding({ edit = false }) {
         </div>
       </fieldset>
       {error && <p className="error" role="alert">{error}</p>}
-      <button className="btn btn-brand btn-block" disabled={!ready || busy}>{busy ? 'Saving…' : edit ? 'Save profile' : 'Continue'}</button>
+      <button className="btn btn-brand btn-block" disabled={!ready || busy} aria-busy={busy}>{edit ? 'Save profile' : 'Finish profile · +5 tokens'}</button>
+      {!ready && <p className="hint" style={{ textAlign: 'center' }}>Fill in course, year level, age and sex to continue.</p>}
       {edit && <button type="button" className="btn btn-ghost btn-block" onClick={signOut}>Sign out</button>}
     </form>
   )

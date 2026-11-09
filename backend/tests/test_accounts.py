@@ -12,10 +12,13 @@ def test_signup_grants_15(client):
     assert r.json()["balance"] == 15
 
 
-def test_duplicate_email_rejected(client):
+def test_existing_email_logs_in(client):
     body = {"email": "ana@g.batstate-u.edu.ph", "name": "Ana"}
-    assert client.post("/api/signup", json=body).status_code == 200
-    assert client.post("/api/signup", json=body).status_code == 409
+    first = client.post("/api/signup", json=body).json()
+    again = client.post("/api/signup", json={**body, "email": "ANA@g.batstate-u.edu.ph"})
+    assert again.status_code == 200
+    assert again.json()["id"] == first["id"] and again.json()["balance"] == 15
+    assert len(client.app.state.store.users) == 1
 
 
 def test_profile_grants_5_once(client):

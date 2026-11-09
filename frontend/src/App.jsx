@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { api } from './api'
 import { AppCtx } from './app-context'
+import Celebrate from './components/Celebrate'
 import Shell from './components/Shell'
 import { go, useRoute } from './router'
 import CreateStudy from './views/CreateStudy'
@@ -18,6 +19,8 @@ export default function App() {
   const [me, setMe] = useState(null)
   const [loading, setLoading] = useState(!!localStorage.getItem('userId'))
   const [toastMsg, setToastMsg] = useState('')
+  const [party, setParty] = useState(null)
+  const closeParty = useCallback(() => setParty(null), [])
 
   const refreshMe = useCallback(async () => {
     if (!localStorage.getItem('userId')) return setMe(null)
@@ -53,7 +56,7 @@ export default function App() {
     go('/signup')
   }, [])
 
-  const ctx = { me, setUser, refreshMe, toast, signOut }
+  const ctx = { me, setUser, refreshMe, toast, signOut, celebrate: setParty }
 
   let page
   if (loading) page = null
@@ -66,6 +69,7 @@ export default function App() {
     <AppCtx.Provider value={ctx}>
       {page}
       {toastMsg && <div className="toast" role="status">{toastMsg}</div>}
+      {party && <Celebrate {...party} onClose={closeParty} />}
     </AppCtx.Provider>
   )
 }
@@ -87,6 +91,7 @@ function screen(route) {
     case 'results':
       return <Results id={route.id} />
     case 'profile':
+    case 'onboarding':
       return <Onboarding edit />
     default:
       return <div className="empty">Coming soon</div>
