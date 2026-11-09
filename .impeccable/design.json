@@ -1,0 +1,510 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-11-09T19:14:57.223352+00:00",
+  "title": "Design System: Respondee",
+  "extensions": {
+    "colorMeta": {
+      "paper": {
+        "role": "neutral",
+        "displayName": "Paper",
+        "canonical": "#ffffff",
+        "tonalRamp": [
+          "#0f0d14",
+          "#2a2533",
+          "#4a4456",
+          "#6b6578",
+          "#a8a3b3",
+          "#dcd8e4",
+          "#ebe9f0",
+          "#f6f4fa"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Ink",
+        "canonical": "#0f0d14",
+        "tonalRamp": [
+          "#0f0d14",
+          "#2a2533",
+          "#4a4456",
+          "#6b6578",
+          "#a8a3b3",
+          "#dcd8e4",
+          "#ebe9f0",
+          "#f6f4fa"
+        ]
+      },
+      "ink-hover": {
+        "role": "neutral",
+        "displayName": "Ink Hover",
+        "canonical": "#2a2533",
+        "tonalRamp": [
+          "#0f0d14",
+          "#2a2533",
+          "#4a4456",
+          "#6b6578",
+          "#a8a3b3",
+          "#dcd8e4",
+          "#ebe9f0",
+          "#f6f4fa"
+        ]
+      },
+      "muted": {
+        "role": "neutral",
+        "displayName": "Muted Plum Grey",
+        "canonical": "#6b6578",
+        "tonalRamp": [
+          "#0f0d14",
+          "#2a2533",
+          "#4a4456",
+          "#6b6578",
+          "#a8a3b3",
+          "#dcd8e4",
+          "#ebe9f0",
+          "#f6f4fa"
+        ]
+      },
+      "hairline": {
+        "role": "neutral",
+        "displayName": "Hairline",
+        "canonical": "#ebe9f0",
+        "tonalRamp": [
+          "#0f0d14",
+          "#2a2533",
+          "#4a4456",
+          "#6b6578",
+          "#a8a3b3",
+          "#dcd8e4",
+          "#ebe9f0",
+          "#f6f4fa"
+        ]
+      },
+      "field-stroke": {
+        "role": "neutral",
+        "displayName": "Field Stroke",
+        "canonical": "#dcd8e4",
+        "tonalRamp": [
+          "#0f0d14",
+          "#2a2533",
+          "#4a4456",
+          "#6b6578",
+          "#a8a3b3",
+          "#dcd8e4",
+          "#ebe9f0",
+          "#f6f4fa"
+        ]
+      },
+      "hover-wash": {
+        "role": "neutral",
+        "displayName": "Hover Wash",
+        "canonical": "#f6f4fa",
+        "tonalRamp": [
+          "#0f0d14",
+          "#2a2533",
+          "#4a4456",
+          "#6b6578",
+          "#a8a3b3",
+          "#dcd8e4",
+          "#ebe9f0",
+          "#f6f4fa"
+        ]
+      },
+      "violet": {
+        "role": "primary",
+        "displayName": "Respondee Violet",
+        "canonical": "#6d28d9",
+        "tonalRamp": [
+          "#2e1065",
+          "#4c1d95",
+          "#5b21b6",
+          "#6d28d9",
+          "#8b5cf6",
+          "#c4b5fd",
+          "#e9ddff",
+          "#f1ebfd"
+        ]
+      },
+      "violet-deep": {
+        "role": "primary",
+        "displayName": "Deep Violet",
+        "canonical": "#5b21b6",
+        "tonalRamp": [
+          "#2e1065",
+          "#4c1d95",
+          "#5b21b6",
+          "#6d28d9",
+          "#8b5cf6",
+          "#c4b5fd",
+          "#e9ddff",
+          "#f1ebfd"
+        ]
+      },
+      "violet-mist": {
+        "role": "primary",
+        "displayName": "Violet Mist",
+        "canonical": "#f1ebfd",
+        "tonalRamp": [
+          "#2e1065",
+          "#4c1d95",
+          "#5b21b6",
+          "#6d28d9",
+          "#8b5cf6",
+          "#c4b5fd",
+          "#e9ddff",
+          "#f1ebfd"
+        ]
+      },
+      "token-yellow": {
+        "role": "secondary",
+        "displayName": "Highlighter Yellow",
+        "canonical": "#ffe45c",
+        "tonalRamp": [
+          "#3d3200",
+          "#665400",
+          "#a38700",
+          "#e0bb00",
+          "#ffe45c",
+          "#ffec8a",
+          "#fff4bd",
+          "#fffae3"
+        ]
+      },
+      "token-ink": {
+        "role": "secondary",
+        "displayName": "Token Ink",
+        "canonical": "#3d3200",
+        "tonalRamp": [
+          "#3d3200",
+          "#665400",
+          "#a38700",
+          "#e0bb00",
+          "#ffe45c",
+          "#ffec8a",
+          "#fff4bd",
+          "#fffae3"
+        ]
+      },
+      "heart-pink": {
+        "role": "tertiary",
+        "displayName": "Heart Pink",
+        "canonical": "#d92d6b",
+        "tonalRamp": [
+          "#4a0f25",
+          "#7a1a3d",
+          "#a82152",
+          "#d92d6b",
+          "#e9658f",
+          "#f3a3bc",
+          "#fbd3e0",
+          "#fdecf2"
+        ]
+      },
+      "danger": {
+        "role": "status",
+        "displayName": "Danger",
+        "canonical": "#b42318",
+        "tonalRamp": [
+          "#4a0e09",
+          "#7a1710",
+          "#b42318",
+          "#d9483c",
+          "#ec8a82",
+          "#f6c0bb",
+          "#fdecea",
+          "#fff6f5"
+        ]
+      },
+      "danger-soft": {
+        "role": "status",
+        "displayName": "Danger Soft",
+        "canonical": "#fdecea",
+        "tonalRamp": [
+          "#4a0e09",
+          "#7a1710",
+          "#b42318",
+          "#d9483c",
+          "#ec8a82",
+          "#f6c0bb",
+          "#fdecea",
+          "#fff6f5"
+        ]
+      },
+      "ok": {
+        "role": "status",
+        "displayName": "OK",
+        "canonical": "#067647",
+        "tonalRamp": [
+          "#022c1b",
+          "#04502f",
+          "#067647",
+          "#1f9a63",
+          "#5cc292",
+          "#a8e3c6",
+          "#e3f6ec",
+          "#f3fbf7"
+        ]
+      },
+      "ok-soft": {
+        "role": "status",
+        "displayName": "OK Soft",
+        "canonical": "#e3f6ec",
+        "tonalRamp": [
+          "#022c1b",
+          "#04502f",
+          "#067647",
+          "#1f9a63",
+          "#5cc292",
+          "#a8e3c6",
+          "#e3f6ec",
+          "#f3fbf7"
+        ]
+      },
+      "warn-bg": {
+        "role": "status",
+        "displayName": "Warn Bg",
+        "canonical": "#fff4d6",
+        "tonalRamp": [
+          "#2e1d00",
+          "#5c3b00",
+          "#8a5a00",
+          "#c08400",
+          "#f0b429",
+          "#ffd98a",
+          "#fff4d6",
+          "#fffaeb"
+        ]
+      },
+      "warn-ink": {
+        "role": "status",
+        "displayName": "Warn Ink",
+        "canonical": "#5c3b00",
+        "tonalRamp": [
+          "#2e1d00",
+          "#5c3b00",
+          "#8a5a00",
+          "#c08400",
+          "#f0b429",
+          "#ffd98a",
+          "#fff4d6",
+          "#fffaeb"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Landing hero headline; CTA band headline at clamp 30 to 52px."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Landing section titles."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Study card titles, landing step and feature titles."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Captions, eligibility lines, form copy."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Chips, field labels, author names."
+      },
+      "numeral": {
+        "displayName": "Numeral",
+        "purpose": "Token balance and results statistics, tabular."
+      }
+    },
+    "shadows": [
+      {
+        "name": "toast-float",
+        "value": "0 8px 24px rgb(15 13 20 / 0.25)",
+        "purpose": "The bottom-center toast only."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease",
+        "value": "cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "House ease for button press, meter fill, toast entry, FAQ chevron."
+      },
+      {
+        "name": "duration-state",
+        "value": "0.15s",
+        "purpose": "Hover, press and border transitions."
+      },
+      {
+        "name": "duration-meter",
+        "value": "0.8s",
+        "purpose": "Slot meter width fill."
+      },
+      {
+        "name": "duration-toast",
+        "value": "0.35s",
+        "purpose": "Toast rise-in."
+      },
+      {
+        "name": "reduced-motion",
+        "value": "0.01ms",
+        "purpose": "All animation and transition durations under prefers-reduced-motion."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "phone-sm",
+        "value": "480px"
+      },
+      {
+        "name": "phone",
+        "value": "1023px"
+      },
+      {
+        "name": "desktop-narrow",
+        "value": "1279px"
+      }
+    ],
+    "layout": {
+      "rail-w": "260px",
+      "col-w": "640px",
+      "right-rail": "340px (300px under 1280px)",
+      "landing-max": "1120px"
+    },
+    "avatarTints": [
+      "#E9DDFF",
+      "#FFD9E8",
+      "#D6F5E3",
+      "#FFE7C7",
+      "#D7E9FF",
+      "#F1E4D3"
+    ]
+  },
+  "components": [
+    {
+      "name": "Brand Button",
+      "kind": "button",
+      "refersTo": "button-brand",
+      "description": "Primary create/start action.",
+      "html": "<button class=\"ds-btn ds-btn-brand\">New study</button>",
+      "css": ".ds-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 20px;border-radius:999px;font-family:Figtree,system-ui,sans-serif;font-weight:700;font-size:15px;border:0;cursor:pointer;transition:background .15s cubic-bezier(0.16,1,0.3,1),transform .15s cubic-bezier(0.16,1,0.3,1)} .ds-btn:active{transform:scale(.97)} .ds-btn:focus-visible{outline:2px solid #6d28d9;outline-offset:2px} .ds-btn-brand{background:#6d28d9;color:#fff} .ds-btn-brand:hover{background:#5b21b6}"
+    },
+    {
+      "name": "Dark Button",
+      "kind": "button",
+      "refersTo": "button-dark",
+      "description": "Participate pill inside study cards; Get Started in landing nav.",
+      "html": "<button class=\"ds-btn ds-btn-dark\">Participate</button>",
+      "css": ".ds-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 20px;border-radius:999px;font-family:Figtree,system-ui,sans-serif;font-weight:700;font-size:15px;border:0;cursor:pointer;transition:background .15s cubic-bezier(0.16,1,0.3,1),transform .15s cubic-bezier(0.16,1,0.3,1)} .ds-btn:active{transform:scale(.97)} .ds-btn:focus-visible{outline:2px solid #6d28d9;outline-offset:2px} .ds-btn-dark{background:#0f0d14;color:#fff} .ds-btn-dark:hover{background:#2a2533}"
+    },
+    {
+      "name": "Ghost Button",
+      "kind": "button",
+      "refersTo": "button-ghost",
+      "description": "Secondary action on paper.",
+      "html": "<button class=\"ds-btn ds-btn-ghost\">Log In</button>",
+      "css": ".ds-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 20px;border-radius:999px;font-family:Figtree,system-ui,sans-serif;font-weight:700;font-size:15px;border:0;cursor:pointer;transition:background .15s cubic-bezier(0.16,1,0.3,1),transform .15s cubic-bezier(0.16,1,0.3,1)} .ds-btn:active{transform:scale(.97)} .ds-btn:focus-visible{outline:2px solid #6d28d9;outline-offset:2px} .ds-btn-ghost{background:#fff;color:#0f0d14;border:1px solid #ebe9f0} .ds-btn-ghost:hover{background:#f6f4fa}"
+    },
+    {
+      "name": "Chips",
+      "kind": "chip",
+      "refersTo": "chip-category",
+      "description": "Category, token and sample chips.",
+      "html": "<div class=\"ds-chips\"><span class=\"ds-chip ds-chip-cat\">Technology</span><span class=\"ds-chip ds-chip-token\">+3 tokens</span><span class=\"ds-chip ds-chip-sample\">Example</span></div>",
+      "css": ".ds-chips{display:flex;gap:8px;font-family:Figtree,system-ui,sans-serif} .ds-chip{display:inline-flex;align-items:center;padding:3px 10px;border-radius:999px;font-size:13px;font-weight:700} .ds-chip-cat{background:#f1ebfd;color:#5b21b6} .ds-chip-token{background:#ffe45c;color:#3d3200;font-weight:800;font-variant-numeric:tabular-nums} .ds-chip-sample{background:#f6f4fa;color:#6b6578;border:1px solid #ebe9f0}"
+    },
+    {
+      "name": "Text Input",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Fields, selects and textareas.",
+      "html": "<input class=\"ds-input\" placeholder=\"Study title\">",
+      "css": ".ds-input{width:100%;min-height:46px;padding:10px 14px;border:1px solid #dcd8e4;border-radius:12px;background:#fff;color:#0f0d14;font:15px Figtree,system-ui,sans-serif;transition:border-color .15s,box-shadow .15s} .ds-input:focus{outline:none;border-color:#6d28d9;box-shadow:0 0 0 3px #f1ebfd}"
+    },
+    {
+      "name": "Nav Item",
+      "kind": "nav",
+      "refersTo": "nav-item",
+      "description": "Desktop left-rail item with line icon.",
+      "html": "<nav class=\"ds-nav\"><a class=\"ds-nav-item\" aria-current=\"page\" href=\"#\"><svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 10l9-7 9 7v10a2 2 0 0 1-2 2h-4v-7H9v7H5a2 2 0 0 1-2-2z\"/></svg>Home</a><a class=\"ds-nav-item\" href=\"#\"><svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"M16.2 7.8l-2 6.4-6.4 2 2-6.4z\"/></svg>Explore</a></nav>",
+      "css": ".ds-nav{display:flex;flex-direction:column;gap:2px;width:260px;font-family:Figtree,system-ui,sans-serif} .ds-nav-item{display:flex;align-items:center;gap:14px;min-height:48px;padding:0 14px;border-radius:999px;font-size:17px;font-weight:500;color:#0f0d14;text-decoration:none;transition:background .15s} .ds-nav-item:hover{background:#f6f4fa} .ds-nav-item[aria-current=page]{font-weight:800} .ds-nav-item:focus-visible{outline:2px solid #6d28d9;outline-offset:2px}"
+    },
+    {
+      "name": "Feed Tabs",
+      "kind": "nav",
+      "refersTo": "",
+      "description": "Equal-width tabs with violet underline.",
+      "html": "<div class=\"ds-tabs\"><button class=\"ds-tab\" aria-selected=\"true\">For you</button><button class=\"ds-tab\">Trending</button><button class=\"ds-tab\">Latest</button></div>",
+      "css": ".ds-tabs{display:flex;border-bottom:1px solid #ebe9f0;font-family:Figtree,system-ui,sans-serif} .ds-tab{flex:1;min-height:52px;background:none;border:0;color:#6b6578;font:600 15px Figtree,system-ui,sans-serif;position:relative;cursor:pointer} .ds-tab:hover{background:#f6f4fa} .ds-tab[aria-selected=true]{color:#0f0d14;font-weight:800} .ds-tab[aria-selected=true]::after{content:'';position:absolute;left:50%;bottom:0;width:56px;height:4px;border-radius:4px;background:#6d28d9;transform:translateX(-50%)}"
+    },
+    {
+      "name": "Study Card",
+      "kind": "card",
+      "refersTo": "study-card",
+      "description": "Signature: the study attached under a post, with slot meter and token chip.",
+      "html": "<div class=\"ds-study\"><span class=\"ds-cat\">Technology</span><h3>Use of AI tools in programming classes</h3><p class=\"ds-elig\">For any BatStateU student · closes Dec 5</p><div class=\"ds-meter\"><i style=\"width:32%\"></i></div><div class=\"ds-row\"><span>8 of 25 answered</span><span class=\"ds-tok\">+3 tokens</span><span>2 min</span><span style=\"flex:1\"></span><button class=\"ds-go\">Participate</button></div></div>",
+      "css": ".ds-study{border:1px solid #ebe9f0;border-radius:18px;padding:16px 18px;background:#fff;font:15px/1.45 Figtree,system-ui,sans-serif;color:#0f0d14;transition:border-color .15s,background .15s;cursor:pointer} .ds-study:hover{background:#fcfbfe;border-color:#ddd8e7} .ds-cat{display:inline-flex;padding:3px 10px;border-radius:999px;font-size:13px;font-weight:700;background:#f1ebfd;color:#5b21b6} .ds-study h3{font-size:18px;font-weight:800;letter-spacing:-.01em;line-height:1.25;margin:8px 0 4px} .ds-elig{color:#6b6578;font-size:14px;margin:0 0 14px} .ds-meter{height:6px;border-radius:999px;background:#ebe9f0;overflow:hidden;margin-bottom:8px} .ds-meter i{display:block;height:100%;background:#6d28d9;border-radius:inherit} .ds-row{display:flex;align-items:center;gap:12px;font-size:14px;color:#6b6578;font-variant-numeric:tabular-nums} .ds-tok{padding:3px 10px;border-radius:999px;background:#ffe45c;color:#3d3200;font-weight:800;font-size:13px} .ds-go{min-height:36px;padding:0 14px;border-radius:999px;border:0;background:#0f0d14;color:#fff;font:700 14px Figtree,system-ui,sans-serif;cursor:pointer} .ds-go:hover{background:#2a2533} .ds-go:focus-visible{outline:2px solid #6d28d9;outline-offset:2px}"
+    },
+    {
+      "name": "Token Balance Panel",
+      "kind": "card",
+      "refersTo": "panel-balance",
+      "description": "Right-rail yellow balance panel.",
+      "html": "<div class=\"ds-bal\"><h2>Your tokens</h2><div class=\"ds-big\">20</div><p>Answer studies to earn more.</p></div>",
+      "css": ".ds-bal{background:#ffe45c;color:#3d3200;border-radius:18px;padding:18px;font:15px/1.45 Figtree,system-ui,sans-serif;width:300px} .ds-bal h2{font-size:16px;font-weight:800;margin:0 0 8px} .ds-big{font-size:44px;font-weight:800;line-height:1.05;color:#0f0d14;font-variant-numeric:tabular-nums} .ds-bal p{margin:0}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Campus Timeline",
+    "overview": "Respondee looks and behaves like the social apps students already live in. A study is a post: the researcher's own words on top, the study attached beneath as a rounded card, heart, comment and share below. The ground is plain white, the ink is near-black, and hairline dividers do the structural work. Familiarity is the point; nothing on screen should make a student wonder how it works.\n\nColor is spent sparingly and always means something. One violet carries the brand, the active state and every measure of progress. One highlighter yellow carries tokens and nothing else, so a student's eye learns to find the reward instantly. Everything else is ink, grey and white.\n\nDensity is a social feed's density: a 640px center column, 44px avatars, 15px body text, generous tap targets (44px minimum) on every control. Shapes are soft and round throughout: pills for anything you press, 18px corners for anything you read.",
+    "keyCharacteristics": [
+      "White ground, near-black ink, hairline dividers; flat surfaces.",
+      "One violet for brand, active state and progress; yellow is reserved for tokens.",
+      "Figtree only, 400 to 800, with heavy 800 headings and tabular numerals.",
+      "Pill controls, 18px-radius cards, round avatars, Lucide line icons.",
+      "Post anatomy: author line, caption, attached study card, action row."
+    ],
+    "rules": [
+      {
+        "name": "The Token Yellow Rule",
+        "body": "Highlighter yellow appears only where tokens are counted, earned or spent. A yellow element that is not about tokens breaks the product's one visual promise. (The pale amber of warnings is a different color with a different job.)",
+        "section": "colors"
+      },
+      {
+        "name": "The One Violet Rule",
+        "body": "Brand, active state and progress share a single violet and its two tints. No second accent hue joins it.",
+        "section": "colors"
+      },
+      {
+        "name": "The Heavy Name Rule",
+        "body": "Headings and titles are 800 with negative tracking; there is no light or thin display weight. Emphasis inside reading text uses 700, never color.",
+        "section": "typography"
+      },
+      {
+        "name": "The Counted Figure Rule",
+        "body": "Every number a student compares (slots, tokens, minutes, hearts, results) is set in tabular numerals.",
+        "section": "typography"
+      },
+      {
+        "name": "The Hairline Rule",
+        "body": "Separate with a 1px hairline stroke or a tonal fill. A card or panel does not get a shadow.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "**Do** build every feed item as a post with an attached study card, never as a bare form row or dashboard tile.",
+      "**Do** use the 999px pill for every pressable control and the 18px corner for every read container.",
+      "**Do** keep tap targets at 44px minimum, including icon buttons and footer links on phones.",
+      "**Do** set counts and balances in tabular numerals.",
+      "**Do** label example or seeded content with the sample chip.",
+      "**Do** use Lucide line icons at 20 to 24px, with a heavier stroke for the current nav item.",
+      "**Do** honor reduced motion: all transitions and animations collapse to near-zero."
+    ],
+    "donts": [
+      "**Don't** use highlighter yellow for anything that is not tokens.",
+      "**Don't** introduce a second accent hue beside the violet; status colors and heart pink mark state only.",
+      "**Don't** put shadows on cards or panels; the toast is the only floating element.",
+      "**Don't** use square or slightly rounded buttons; buttons are full pills.",
+      "**Don't** set display or title text below 800 weight."
+    ]
+  }
+}
