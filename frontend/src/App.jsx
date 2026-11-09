@@ -3,10 +3,12 @@ import { api } from './api'
 import { AppCtx } from './app-context'
 import Shell from './components/Shell'
 import { go, useRoute } from './router'
+import CreateStudy from './views/CreateStudy'
 import Feed from './views/Feed'
 import Onboarding from './views/Onboarding'
 import SignUp from './views/SignUp'
 import StudyPage from './views/StudyPage'
+import Wallet from './views/Wallet'
 
 const PUBLIC = ['signup', 'welcome']
 
@@ -75,6 +77,10 @@ function screen(route) {
       return <Feed explore key="explore" />
     case 'study':
       return <StudyPage id={route.id} />
+    case 'create':
+      return <CreateStudy />
+    case 'wallet':
+      return <Wallet />
     case 'profile':
       return <Onboarding edit />
     default:
