@@ -4,6 +4,7 @@ import { AppCtx } from './app-context'
 import Shell from './components/Shell'
 import { go, useRoute } from './router'
 import CreateStudy from './views/CreateStudy'
+import Landing from './views/Landing'
 import Feed from './views/Feed'
 import MyResearch from './views/MyResearch'
 import Onboarding from './views/Onboarding'
@@ -11,8 +12,6 @@ import Results from './views/Results'
 import SignUp from './views/SignUp'
 import StudyPage from './views/StudyPage'
 import Wallet from './views/Wallet'
-
-const PUBLIC = ['signup', 'welcome']
 
 export default function App() {
   const route = useRoute()
@@ -58,9 +57,9 @@ export default function App() {
 
   let page
   if (loading) page = null
-  else if (!me && !PUBLIC.includes(route.name)) page = <SignUp />
-  else if (route.name === 'signup') page = <SignUp />
-  else if (me && !me.profile && route.name !== 'welcome') page = <Onboarding />
+  else if (route.name === 'welcome' || (!me && route.name === 'feed')) page = <Landing />
+  else if (!me || route.name === 'signup') page = <SignUp />
+  else if (!me.profile) page = <Onboarding />
   else page = <Shell route={route}>{screen(route)}</Shell>
 
   return (
