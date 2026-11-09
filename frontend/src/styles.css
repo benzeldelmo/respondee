@@ -114,6 +114,9 @@ h2 { font-size: 18px; font-weight: 800; letter-spacing: -0.01em; }
 .tab[aria-selected='true'] { color: var(--ink); font-weight: 800; }
 .tab[aria-selected='true']::after { content: ''; position: absolute; left: 50%; bottom: 0; width: 56px; height: 4px; border-radius: 4px; background: var(--brand); transform: translateX(-50%); }
 .topbar, .tabbar { display: none; }
+.topbar a { text-decoration: none; }
+.mine .post { border-bottom: 0; }
+.mine-row { padding: 0 20px 16px 76px; }
 
 /* Avatar */
 .avatar { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; font-size: 15px; color: #2b2338; flex: none; }
@@ -225,6 +228,7 @@ h2 { font-size: 18px; font-weight: 800; letter-spacing: -0.01em; }
   .post { padding: 14px 16px; }
   .page { padding: 16px; }
   .bleed { margin: 0 -16px; }
+  .mine-row { padding: 0 16px 14px 72px; }
   .toast { bottom: calc(80px + env(safe-area-inset-bottom)); }
 }
 @media (max-width: 480px) {

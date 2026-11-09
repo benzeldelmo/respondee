@@ -5,7 +5,9 @@ import Shell from './components/Shell'
 import { go, useRoute } from './router'
 import CreateStudy from './views/CreateStudy'
 import Feed from './views/Feed'
+import MyResearch from './views/MyResearch'
 import Onboarding from './views/Onboarding'
+import Results from './views/Results'
 import SignUp from './views/SignUp'
 import StudyPage from './views/StudyPage'
 import Wallet from './views/Wallet'
@@ -81,6 +83,10 @@ function screen(route) {
       return <CreateStudy />
     case 'wallet':
       return <Wallet />
+    case 'my':
+      return <MyResearch />
+    case 'results':
+      return <Results id={route.id} />
     case 'profile':
       return <Onboarding edit />
     default:
