@@ -5,7 +5,9 @@ import Celebrate from './components/Celebrate'
 import Shell from './components/Shell'
 import { go, useRoute } from './router'
 import CreateStudy from './views/CreateStudy'
+import Contact from './views/Contact'
 import Invite from './views/Invite'
+import { Privacy, Terms } from './views/Legal'
 import Landing from './views/Landing'
 import Feed from './views/Feed'
 import MyResearch from './views/MyResearch'
@@ -67,7 +69,10 @@ export default function App() {
   let page
   if (loading) page = null
   else if (route.name === 'invite') page = <Invite token={route.id} />
-  else if (route.name === 'welcome' || (!me && route.name === 'feed')) page = <Landing />
+  else if (route.name === 'privacy') page = <Privacy />
+  else if (route.name === 'terms') page = <Terms />
+  else if (route.name === 'contact') page = <Contact topic={route.query?.topic} key={route.query?.topic} />
+  else if (route.name === 'welcome' || (!me && route.name === 'feed')) page = <Landing section={route.query?.s} />
   else if (!me || route.name === 'signup') page = <SignUp />
   else if (!me.profile) page = <Onboarding />
   else page = <Shell route={route}>{screen(route)}</Shell>

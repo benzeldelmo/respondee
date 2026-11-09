@@ -1,80 +1,117 @@
 import { ChevronDown } from 'lucide-react'
+import { useEffect } from 'react'
 import { useApp } from '../app-context'
 import HeroDemo from '../components/HeroDemo'
 import { go } from '../router'
 
-// Fill these in when the team has them; empty values render as "coming soon".
-const CONTACT_EMAIL = ''
-const YEAR = 2026
-
 const NAV = [['top', 'Home'], ['about', 'About'], ['how', 'How It Works'], ['faq', 'FAQs']]
 
 const STEPS = [
-  ['Create an account', 'Sign up with your BatStateU student email. You start with 15 tokens.'],
-  ['Complete your background profile', 'Course, year level, age and interests. This is what matching uses, and it earns you 5 more tokens.'],
+  ['Create an account', 'Sign in with your university Google account. You start with 15 tokens.'],
+  ['Complete your background profile', 'Five quick answers: age, sex, city, program and year level. That earns you 5 more tokens.'],
   ['Discover studies through AI matching', 'Your feed shows only studies you qualify for, ranked by your interests.'],
   ['Participate and earn tokens', 'Answer a study and the reward lands in your wallet right away.'],
   ['Publish your own research', 'Use your tokens as the budget for your own study and reach the right respondents.'],
 ]
 
 const FEATURES = [
-  ['AI-based respondent matching', 'Describe who you need in plain words, like "3rd-year IT students aged 19–22". AI turns it into criteria you check, and the system only shows your study to students who meet them.'],
-  ['Research study discovery', 'A social feed of open studies you qualify for, with what each one pays, how long it takes, and how many slots are left.'],
-  ['Questionnaire publishing', 'Build your questionnaire inside Respondee: multiple choice, Likert scales and short answers. No outside form links.'],
+  ['AI-based respondent matching', 'Describe who you need in plain words, like "3rd-year working IT students aged 19–22". AI turns it into criteria you check, and only students who meet them see your study.'],
+  ['Research study discovery', 'A feed of open studies you qualify for, with what each one pays, how long it takes, and how many slots are left.'],
+  ['Questionnaire publishing', 'Build your questionnaire inside Respondee: multiple choice, Likert scales and short answers. Share it with a link or a QR code.'],
   ['Token-based incentives', 'Your budget is held when you publish and paid to respondents as valid answers arrive. Unused tokens come back when you close the study.'],
   ['AI-assisted response analysis', 'Counts, percentages and weighted means are computed for you. AI then explains them in plain language, clearly labeled and kept apart from the numbers.'],
 ]
 
 const WHY = [
   ['Find qualified respondents more easily', 'No more begging in group chats. Your study goes straight to students who fit.'],
-  ['Discover relevant research opportunities', 'See studies that match your course and interests, and get paid for your time.'],
+  ['Discover relevant research opportunities', 'See studies that match your program and interests, and get paid for your time.'],
   ['Simplify respondent recruitment', 'Eligibility, rewards and suspicious-answer checks are handled for you.'],
   ['Manage responses in one platform', 'Publish, collect, review flags and read results without leaving Respondee.'],
 ]
 
 const FAQS = [
-  ['What is Respondee?', 'A research platform for BatStateU students. Researchers publish questionnaires, Respondee matches them with eligible students, and respondents earn tokens for valid answers.'],
-  ['Who can use Respondee?', 'Any student with a BatStateU email (@g.batstate-u.edu.ph). One account lets you both answer and publish studies.'],
-  ['Is Respondee free?', 'Yes. Joining and answering are free. Publishing a study uses tokens, which you earn by answering. Tokens have no cash value and cannot be transferred.'],
-  ['How does AI matching work?', 'When you publish, AI reads your eligibility description and turns it into criteria such as course, year level and age range. You confirm them, then the system checks every student\'s profile against them. Only eligible students see your study.'],
-  ['How do I earn tokens?', 'You get 15 tokens when you sign up and 5 more when you finish your profile. After that, every valid response you submit pays the reward shown on the study.'],
+  ['What is Respondee?', 'A research platform for university students. Researchers publish questionnaires, Respondee matches them with eligible students, and respondents earn tokens for valid answers.'],
+  ['Who can use Respondee?', 'University students with a school email. We are starting with BatStateU, and more universities are coming soon. One account lets you both answer and publish studies.'],
+  ['Can students from other schools see my study?', 'No. Each university is its own community, set by your school email. You only see and answer studies from your own schoolmates. Anyone can open a study\'s share link to read about it, but only students at your university can answer.'],
+  ['Is Respondee free?', 'Yes. Joining and answering are free. Publishing a study uses tokens, which you earn by answering.'],
+  ['How does AI matching work?', 'When you publish, AI reads your description of who can answer and turns it into criteria such as program, year level, age and student type. You confirm them, then the system checks each profile against them. AI suggests; it never decides on its own.'],
+  ['How do I earn tokens?', 'You get 15 tokens when you sign up, 5 when you finish your profile and 5 more for the optional matching details. After that, every valid response you submit pays the reward shown on the study.'],
   ['How can I publish my research?', 'Tap New study, write your post and abstract, describe who can answer, build your questions and set a token budget of at least 2 tokens per respondent.'],
   ['Can I both answer and publish research?', 'Yes. Every account does both. Many students answer studies to earn the tokens for their own thesis.'],
-  ['Are my personal information and responses protected?', 'Researchers see your answers and the background details used for matching, but not your name. You agree to each study before you start, and nothing is sent until you submit.'],
+  ['Are my personal information and responses protected?', 'Researchers see your answers and whether you match their criteria, not your name. Sensitive questions are only asked when a study needs them, and researchers never see those answers. Read our Privacy Policy for the details.'],
   ['Does Respondee interpret research results?', 'It helps. Statistics are computed by the system, not by AI. AI then writes a plain-language summary and a draft Summary of Findings, labeled as AI-generated, for you to check and edit.'],
 ]
-
 
 function scrollTo(id) {
   document.getElementById(id)?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
 }
 
-export default function Landing() {
+// Shared by the landing page and the legal and contact pages.
+export function LandingNav({ onLanding = false }) {
+  const { me } = useApp()
+  const section = (id) => (onLanding ? scrollTo(id) : go(id === 'top' ? '/welcome' : `/welcome?s=${id}`))
+  return (
+    <header className="l-nav">
+      <a className="logo" href="#/welcome" onClick={(e) => { if (onLanding) { e.preventDefault(); scrollTo('top') } }}>respondee</a>
+      <nav aria-label="Sections" className="l-links">
+        {NAV.map(([id, label]) => <button key={id} onClick={() => section(id)}>{label}</button>)}
+      </nav>
+      <div className="l-cta">
+        {!me && <a className="btn btn-ghost btn-sm" href="#/signup">Log In</a>}
+        <a className="btn btn-dark btn-sm" href={me ? '#/' : '#/signup'}>{me ? 'Open app' : 'Get Started'}</a>
+      </div>
+    </header>
+  )
+}
+
+export function LandingFooter() {
+  return (
+    <footer className="l-footer">
+      <div>
+        <span className="logo" style={{ padding: 0 }}>respondee</span>
+        <p>Research that finds its people. Answer your schoolmates' studies, earn tokens, and publish your own.</p>
+      </div>
+      <div>
+        <h3>Product</h3>
+        <a href="#/welcome">Home</a>
+        <a href="#/welcome?s=how">How It Works</a>
+        <a href="#/welcome?s=faq">FAQs</a>
+        <a href="#/signup">Get Started</a>
+      </div>
+      <div>
+        <h3>Company</h3>
+        <a href="#/welcome?s=about">About</a>
+        <a href="#/contact">Contact</a>
+        <h3 style={{ marginTop: 16 }}>Legal</h3>
+        <a href="#/privacy">Privacy Policy</a>
+        <a href="#/terms">Terms and Conditions</a>
+      </div>
+      <p className="l-copy">© 2026 Respondee Labs</p>
+    </footer>
+  )
+}
+
+export default function Landing({ section }) {
   const { me } = useApp()
   const start = () => go(me ? '/' : '/signup')
 
+  useEffect(() => {
+    if (section) setTimeout(() => scrollTo(section), 50)
+  }, [section])
+
   return (
     <div className="landing" id="top">
-      <header className="l-nav">
-        <a className="logo" href="#/welcome" onClick={(e) => { e.preventDefault(); scrollTo('top') }}>respondee</a>
-        <nav aria-label="Sections" className="l-links">
-          {NAV.map(([id, label]) => <button key={id} onClick={() => scrollTo(id)}>{label}</button>)}
-        </nav>
-        <div className="l-cta">
-          {!me && <a className="btn btn-ghost btn-sm" href="#/signup">Log In</a>}
-          <button className="btn btn-dark btn-sm" onClick={start}>{me ? 'Open app' : 'Get Started'}</button>
-        </div>
-      </header>
+      <LandingNav onLanding />
 
       <section className="l-hero">
         <div className="l-hero-copy">
-          <h1>Find the Right Respondents. <span>Make Research Matter.</span></h1>
-          <p>Respondee is where BatStateU students publish their research, get matched with qualified respondents, and pay them in tokens for every genuine answer.</p>
+          <h1>Be Part of the Answer.</h1>
+          <p>Discover research, answer questionnaires, and earn tokens. Have your own research? Share it with other students!</p>
           <div className="l-actions">
             <button className="btn btn-brand" onClick={start}>Get Started</button>
             <button className="btn btn-ghost" onClick={() => scrollTo('how')}>Explore How It Works <ChevronDown size={18} aria-hidden="true" /></button>
           </div>
-          <p className="hint">Free with your @g.batstate-u.edu.ph email · 15 tokens to start</p>
+          <p className="hint">Now open for BatStateU students. More universities soon.</p>
         </div>
         <div className="l-hero-demo" role="img" aria-label="Example: a student answers a study from the feed and earns 2 tokens">
           <span className="chip chip-sample l-example">Example</span>
@@ -87,7 +124,7 @@ export default function Landing() {
         <div className="l-about">
           <div>
             <h3>What it is</h3>
-            <p>A social research platform for Batangas State University. Studies appear in a feed like posts, and every student can both answer and publish.</p>
+            <p>A social research platform for university students. Studies appear in a feed like posts, and every student can both answer and publish.</p>
           </div>
           <div>
             <h3>Why we built it</h3>
@@ -99,7 +136,7 @@ export default function Landing() {
           </div>
           <div>
             <h3>Its purpose</h3>
-            <p>Better theses and class research at BatStateU, in support of SDG 4: Quality Education. AI assists each step, but people make every decision.</p>
+            <p>Better theses and class research, in support of SDG 4: Quality Education. AI assists each step, but people make every decision.</p>
           </div>
         </div>
       </section>
@@ -147,25 +184,7 @@ export default function Landing() {
         <button className="btn l-final-btn" onClick={start}>Get Started</button>
       </section>
 
-      <footer className="l-footer">
-        <div>
-          <span className="logo" style={{ padding: 0 }}>respondee</span>
-          <p>Be part of the answer. A research platform for Batangas State University students, built for the AIdeathon.</p>
-        </div>
-        <div>
-          <h3>Quick links</h3>
-          {NAV.map(([id, label]) => <button key={id} onClick={() => scrollTo(id)}>{label}</button>)}
-          <a href="#/signup">Get Started</a>
-        </div>
-        <div>
-          <h3>Contact</h3>
-          {CONTACT_EMAIL ? <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a> : <span className="muted">Coming soon</span>}
-          <h3 style={{ marginTop: 16 }}>Legal</h3>
-          <span className="muted">Privacy Policy (coming soon)</span>
-          <span className="muted">Terms and Conditions (coming soon)</span>
-        </div>
-        <p className="l-copy">© {YEAR} Respondee. Tokens have no cash value.</p>
-      </footer>
+      <LandingFooter />
     </div>
   )
 }
