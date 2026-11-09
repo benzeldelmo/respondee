@@ -12,7 +12,7 @@
 
 ## Global Constraints
 
-- Sign-up accepts only emails whose domain ends in `.edu` or `.edu.ph`. Error copy: "Use your university email (ending in .edu or .edu.ph)."
+- Sign-up accepts only emails whose domain ends in `.edu` or `.edu.ph` (error: "Use your university email (ending in .edu or .edu.ph).") AND whose community is in `RESPONDEE_OPEN_SCHOOLS` (env, comma-separated, default `batstate-u.edu.ph`; error: "Respondee is open to BatStateU students for now. More universities are coming soon."). MVP = BatStateU only.
 - Community = last label before the edu suffix + the suffix (`g.batstate-u.edu.ph` → `batstate-u.edu.ph`, `cs.stanford.edu` → `stanford.edu`). Known names: `batstate-u.edu.ph` → "BatStateU" (public), `up.edu.ph` → "UP" (public). Others: name = domain, public unknown.
 - Cross-community 403 copy: "This study is only open to students at <name>".
 - Invite URL: `(import.meta.env.VITE_PUBLIC_URL || location.origin) + "/#/invite/" + token`. Token: `secrets.token_urlsafe(9)`.
@@ -28,7 +28,7 @@
 
 ## Review Focus
 
-1. Odd emails: `x@edu.ph`, `x@school.edu`, `X@G.BATSTATE-U.EDU.PH`, `x@batstate-u.edu.ph.evil.com` → only valid edu domains accepted, case-insensitive, suffix must be at the end. Test in Task 1.
+1. Odd emails and closed schools: `x@up.edu.ph` while only BatStateU is open, `x@edu.ph`, `x@school.edu`, `X@G.BATSTATE-U.EDU.PH`, `x@batstate-u.edu.ph.evil.com` → only valid edu domains accepted, case-insensitive, suffix must be at the end. Test in Task 1.
 2. Editing Step 1 or Step 2 again → no extra tokens. Test in Task 4.
 3. A researcher's payloads (results, my-studies, feed post block) after a respondent answered a sensitive question → no private values anywhere. Test in Task 5.
 4. Invite for a closed or full study → payload says so; page shows "no longer taking responses". Test in Task 2 (status/counts present).
@@ -74,7 +74,9 @@ frontend/src/
 - [ ] **Step 1: Write failing tests** in `test_communities.py`:
   - `test_community_of` table: `a@g.batstate-u.edu.ph`→`batstate-u.edu.ph`; `A@G.BATSTATE-U.EDU.PH`→same; `a@up.edu.ph`→`up.edu.ph`; `a@cs.stanford.edu`→`stanford.edu`; `a@school.edu`→`school.edu`; `a@edu.ph`→None; `a@gmail.com`→None; `a@batstate-u.edu.ph.evil.com`→None; `nope`→None.
   - `test_school_info`: BatStateU name/public True; `stanford.edu` → name `stanford.edu`, public None.
-  - `test_signup_rejects_non_edu`: gmail → 400 with ".edu or .edu.ph" in detail; `x@school.edu` → 200 and `community == "school.edu"` in the user payload.
+  - `test_signup_rejects_non_edu`: gmail → 400 with ".edu or .edu.ph" in detail.
+  - `test_signup_school_not_open`: `x@up.edu.ph` → 400 with "open to BatStateU students for now"; with `monkeypatch.setenv("RESPONDEE_OPEN_SCHOOLS", "batstate-u.edu.ph,up.edu.ph")` → 200 and `community == "up.edu.ph"`.
+  - Isolation tests create the UP user with that env set.
   - `test_isolation`: researcher at batstate, student at `up.edu.ph` with matching profile: feed excludes the study; GET study 403; start 403; respond 403; heart 403; comment POST 403; comment GET 403.
 - [ ] **Step 2: Run** `cd backend && .venv/bin/pytest tests/test_communities.py -q` → FAIL.
 - [ ] **Step 3: Implement.** Replace the `DOMAIN` check in signup with `community_of`; add `community` to `user_out`; filter `rank_feed` by `s.community == user.community`; call `same_community` in study detail, start, respond, heart, comments (both).
@@ -142,15 +144,15 @@ frontend/src/
 - [ ] **Step 4: Run** full suite → PASS.
 - [ ] **Step 5: Commit** `feat(backend): tri-state matching, may-qualify and private answers`.
 
-### Task 6: Seed — second community and richer profiles
+### Task 6: Seed — richer profiles and a may-qualify study
 
 **Files:** Modify `backend/app/seed.py`, `tests/test_seed.py`
 
-- [ ] **Step 1: Failing tests:** `test_two_communities` (users and studies exist in `batstate-u.edu.ph` and `up.edu.ph`); `test_up_study_hidden_from_batstate` (fresh BatStateU signup's feed has no UP study); `test_seed_has_maybe_study` (fresh BatStateU user who skipped Step 2 has `may-qualify.count >= 1` from a seeded study with `traits_any ["Working student"]`).
+- [ ] **Step 1: Failing test:** `test_seed_has_maybe_study` (fresh BatStateU user who skipped Step 2 has `may-qualify.count >= 1`).
 - [ ] **Step 2: Run** → FAIL.
-- [ ] **Step 3: Implement:** UP owner "Bea Santos" (`bea@up.edu.ph`), one UP study "Commuting and sleep among Diliman students" (Health Sciences), 3 UP crowd users; BatStateU study "Working students and academic load" with `traits_any ["Working student"]`, `employed: true`.
+- [ ] **Step 3: Implement:** BatStateU study "Working students and academic load" (Business and Management) with `traits_any ["Working student"]`, `employed: true`. No second community (MVP is BatStateU-only).
 - [ ] **Step 4: Run** full suite → PASS.
-- [ ] **Step 5: Commit** `feat(backend): seed a second university community`.
+- [ ] **Step 5: Commit** `feat(backend): seed a may-qualify study`.
 
 ### Task 7: Invite page, share panel, return-to-study (frontend)
 
@@ -159,14 +161,14 @@ frontend/src/
 **Interfaces:** Consumes Task 2 route. `inviteLink(token: string): string`. `next` stored as `sessionStorage['respondee.next']` (try/catch), consumed once after Step 1 completes or on log-in of a finished profile.
 
 - [ ] **Step 1:** `npm i qrcode`. SharePanel: inline below the post actions (not a modal), shows the link in a read-only input + "Copy link" (toast "Link copied"), a QR `<img>` from `QRCode.toDataURL(link, { width: 240, margin: 1, color: { dark: '#0f0d14', light: '#ffffff' } })` with `alt="QR code for this study's invite link"`, "Download QR" (`<a download="respondee-invite.png">`), and "Share…" only when `matchMedia('(pointer: coarse)')` and `navigator.share`. Invite page per spec: heading "<Author> invited you to answer their study", study card (reuse `StudyPost` preview card), abstract, button by visitor state (signed out / same community / other community / closed-or-full) with the spec's exact copy, footer line linking to `#/welcome`.
-- [ ] **Step 2: Verify** (playwright, scratchpad script): signed-out open invite → button "Sign up to answer and earn +N tokens" → sign up + Step 1 → lands on `#/study/<id>`; UP user opening a BatStateU invite sees "Only students at BatStateU can answer this study."; decode the QR PNG in the test with `jsQR` (scratchpad dependency only) and assert it equals the link; phone width no horizontal scroll.
+- [ ] **Step 2: Verify** (playwright, scratchpad script): signed-out open invite → button "Sign up to answer and earn +N tokens" → sign up + Step 1 → lands on `#/study/<id>`; (other-community state covered by code only; not reachable in the MVP); decode the QR PNG in the test with `jsQR` (scratchpad dependency only) and assert it equals the link; phone width no horizontal scroll.
 - [ ] **Step 3: Commit** `feat(frontend): invite links, QR share panel, return to study after sign-up`.
 
 ### Task 8: Landing, footer, legal and contact pages (frontend)
 
 **Files:** Create `views/Legal.jsx` (`Privacy`, `Terms` exports), `views/Contact.jsx`; Modify `Landing.jsx`, `SignUp.jsx`, `router.js` (`privacy`, `terms`, `contact`), `App.jsx` (public routes), `styles.css` (`.legal` prose at 70ch), `README.md`, `PRODUCT.md`
 
-- [ ] **Step 1:** Hero and copy per Global Constraints; hint line "Free with your university email."; About and FAQs school-neutral; add FAQ "Can students from other schools see my study?" (answer per spec); footer columns per spec, bottom line "© 2026 Respondee Labs"; Landing nav + footer shared by legal/contact pages (extract `LandingFrame` inside `Landing.jsx`). Privacy and Terms contain every item listed in the spec's Legal section, effective date "November 11, 2026", operator name per Global; Privacy says what Gemini receives exactly as the spec states. Contact form posts to `/api/contact`, topic select with the four topics, inline errors, success "Thanks, we'll get back to you by email."; Privacy links "send a Privacy request" to `#/contact?topic=Privacy%20request` (preselect). SignUp placeholder `you@university.edu.ph`, copy "Use your university email." `grep -rln "BatStateU\|Batangas" frontend/src/views frontend/src/components` must return nothing.
+- [ ] **Step 1:** Hero and copy per Global Constraints; hint line "Now open for BatStateU students. More universities soon."; About and FAQs school-neutral; add FAQ "Can students from other schools see my study?" (answer per spec); footer columns per spec, bottom line "© 2026 Respondee Labs"; Landing nav + footer shared by legal/contact pages (extract `LandingFrame` inside `Landing.jsx`). Privacy and Terms contain every item listed in the spec's Legal section, effective date "November 11, 2026", operator name per Global; Privacy says what Gemini receives exactly as the spec states. Contact form posts to `/api/contact`, topic select with the four topics, inline errors, success "Thanks, we'll get back to you by email."; Privacy links "send a Privacy request" to `#/contact?topic=Privacy%20request` (preselect). SignUp placeholder `you@university.edu.ph`, copy "Use your university email." `grep -rln "BatStateU\|Batangas" frontend/src/views frontend/src/components` must return nothing.
 - [ ] **Step 2: Verify:** build; screenshots of `#/welcome`, `#/privacy`, `#/terms`, `#/contact` at 1440 and 390; contact submit shows success; grep check above empty.
 - [ ] **Step 3: Commit** `feat(frontend): new hero, school-neutral copy, privacy, terms, contact`.
 

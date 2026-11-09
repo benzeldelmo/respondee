@@ -8,7 +8,7 @@ Respondee stops being a BatStateU-only app and becomes a product any university'
 
 ## Goals
 
-1. **Open sign-up to any university.** Any email ending in `.edu` or `.edu.ph` is accepted (user's choice A). Everything else is refused with a clear message.
+1. **Built for any university, launched at BatStateU.** The system accepts any `.edu` / `.edu.ph` community (user's choice A), but sign-up is limited to the schools in `RESPONDEE_OPEN_SCHOOLS` (comma-separated domains, default `batstate-u.edu.ph`) for the MVP (user, 2026-11-10). A valid university email from a school not yet open gets: "Respondee is open to BatStateU students for now. More universities are coming soon." Non-university emails keep the .edu error.
 2. **Communities by email domain.** A user's community is their school's domain. Feed, study detail, answering, hearts and comments only work within the same community. Researchers' studies belong to their community.
 3. **Invite link + QR code.** Every study can be shared as a link or a QR code. Opening it without an account shows a view-only invitation; answering needs an account in that study's community.
 4. **New hero:** "Be Part of the Answer." / "Discover research, answer questionnaires, and earn tokens. Have your own research? Share it with other students!" (user's exact words).
@@ -81,7 +81,8 @@ Respondee stops being a BatStateU-only app and becomes a product any university'
 
 ### Landing + copy
 
-- Hero h1: "Be Part of the Answer." Subtext: "Discover research, answer questionnaires, and earn tokens. Have your own research? Share it with other students!" Hint line under buttons: "Free with your university email."
+- Hero h1: "Be Part of the Answer." Hint line under buttons: "Now open for BatStateU students. More universities soon."
+- (Original:) Hero h1: "Be Part of the Answer." Subtext: "Discover research, answer questionnaires, and earn tokens. Have your own research? Share it with other students!" Hint line under buttons: "Free with your university email."
 - Replace BatStateU/Batangas mentions in: `Landing.jsx` (hero, About, FAQs "Who can use", footer), `SignUp.jsx` (copy, placeholder `you@university.edu.ph`), `StudyPost.jsx` (`any BatStateU student` → `any student at <community name>` or just `any student`), `ai.py` prompt context, README, PRODUCT.md.
 - New FAQ: "Can students from other schools see my study?" → No; communities by university email; share link lets anyone view, only your schoolmates can answer.
 - About "Its purpose": keep SDG 4 line; drop BatStateU-specific wording.
@@ -103,7 +104,7 @@ Respondee stops being a BatStateU-only app and becomes a product any university'
 ### Seed data
 
 - Keep BatStateU community (`batstate-u.edu.ph`) with all current studies.
-- Add a second community `up.edu.ph` with 1 study and a few users, so the demo can prove isolation: a BatStateU student never sees it.
+- No second community in the MVP seed (sign-up is BatStateU-only). Isolation is proven by tests, not on camera.
 - Demo researcher email stays `researcher@g.batstate-u.edu.ph`.
 
 ### Tests (backend, TDD)
