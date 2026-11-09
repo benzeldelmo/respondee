@@ -53,3 +53,9 @@ def test_seed_is_deterministic():
     ra = [r.answers for r in a.app.state.store.responses.values()]
     rb = [r.answers for r in b.app.state.store.responses.values()]
     assert ra == rb
+
+
+def test_seed_categories_are_fields():
+    from app.profile import FIELDS
+    client = seeded()
+    assert all(s.category in FIELDS for s in client.app.state.store.studies.values())

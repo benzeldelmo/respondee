@@ -72,15 +72,17 @@ h2 { font-size: 18px; font-weight: 800; letter-spacing: -0.01em; }
 
 /* Chips */
 .chip { text-decoration: none; display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; border-radius: 999px; font-size: 13px; font-weight: 700; }
-.chip-cat { background: var(--brand-soft); color: var(--brand-ink); text-transform: capitalize; }
+.chip-cat { background: var(--brand-soft); color: var(--brand-ink); }
 .chip-token { background: var(--token); color: var(--token-ink); font-weight: 800; }
 .chip-sample { background: var(--hover); color: var(--muted); border: 1px solid var(--line); }
 .chip-flag { background: var(--danger-soft); color: var(--danger); }
 .chip-ok { background: #e3f6ec; color: var(--ok); }
 .toggle-chip {
   min-height: 40px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--line);
-  font-weight: 600; text-transform: capitalize; background: #fff;
+  font-weight: 600; background: #fff; flex: none;
 }
+.chips-scroll { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 -20px; padding: 0 20px 2px; }
+.chips-scroll::-webkit-scrollbar { display: none; }
 .toggle-chip[aria-pressed='true'] { background: var(--ink); border-color: var(--ink); color: #fff; }
 
 /* Shell */

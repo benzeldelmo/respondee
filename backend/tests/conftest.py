@@ -9,7 +9,7 @@ DEFAULT_PROFILE = {
     "year_level": 3,
     "age": 20,
     "sex": "F",
-    "interests": ["technology", "education"],
+    "interests": ["Information Technology", "Education"],
 }
 
 ANY = {"courses": [], "year_levels": [], "age_min": None, "age_max": None, "sex": []}
@@ -47,7 +47,7 @@ def make_study(client, owner_id, **overrides):
     store = client.app.state.store
     sid = store.new_id("s")
     fields = dict(
-        id=sid, owner_id=owner_id, title="T", abstract="A", category="technology",
+        id=sid, owner_id=owner_id, title="T", abstract="A", category="Information Technology",
         deadline="2026-12-01", required_respondents=5, budget=10, reward=2, held=10,
         eligibility_text="", criteria=dict(ANY),
         questions=[

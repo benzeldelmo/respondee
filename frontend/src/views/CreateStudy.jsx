@@ -2,7 +2,7 @@ import { Plus, Sparkles, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { api } from '../api'
 import { useApp } from '../app-context'
-import { CATEGORIES } from '../components/Shell'
+import { FIELDS as CATEGORIES } from '../data/fields'
 import StudyPost from '../components/StudyPost'
 import { go } from '../router'
 
@@ -13,7 +13,7 @@ const Q_LABEL = { mc: 'Multiple choice', likert: 'Likert 1–5', text: 'Short an
 export default function CreateStudy() {
   const { me, refreshMe, toast } = useApp()
   const [f, setF] = useState({
-    caption: '', title: '', abstract: '', category: 'technology',
+    caption: '', title: '', abstract: '', category: 'Information Technology',
     deadline: new Date(Date.now() + 14 * 864e5).toISOString().slice(0, 10),
     eligibility_text: '', required_respondents: 10, budget: 20,
   })
@@ -85,7 +85,7 @@ export default function CreateStudy() {
           <div className="row2">
             <div className="field"><label htmlFor="category">Category</label>
               <select id="category" className="select" value={f.category} onChange={set('category')}>
-                {CATEGORIES.map((c) => <option key={c} value={c}>{c[0].toUpperCase() + c.slice(1)}</option>)}
+                {CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
               </select></div>
             <div className="field"><label htmlFor="deadline">Deadline</label>
               <input id="deadline" type="date" className="input" value={f.deadline} onChange={set('deadline')} /></div>

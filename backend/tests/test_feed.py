@@ -52,8 +52,8 @@ def test_feed_excludes_answered(client):
 def test_feed_ranks_by_interest(client):
     res = signup(client, "Res")
     me = signup(client, "Me")
-    make_study(client, res["id"], title="health", category="health", deadline="2026-11-12")
-    make_study(client, res["id"], title="tech", category="technology", deadline="2026-12-30")
+    make_study(client, res["id"], title="health", category="Health Sciences", deadline="2026-11-12")
+    make_study(client, res["id"], title="tech", category="Information Technology", deadline="2026-12-30")
     titles = [s["title"] for s in client.get("/api/feed", headers=h(me)).json()]
     assert titles == ["tech", "health"]
 

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { api } from '../api'
-import { CATEGORIES } from '../components/Shell'
+import { FIELDS as CATEGORIES } from '../data/fields'
 import StudyPost from '../components/StudyPost'
 
 const TABS = [['foryou', 'For you'], ['trending', 'Trending'], ['latest', 'Latest']]
@@ -29,7 +29,7 @@ export default function Feed({ explore = false }) {
         {explore ? (
           <div className="col-title" style={{ flexDirection: 'column', alignItems: 'stretch' }}>
             <h1>Explore</h1>
-            <div className="chips" role="group" aria-label="Filter by category">
+            <div className="chips chips-scroll" role="group" aria-label="Filter by category">
               <button className="toggle-chip" aria-pressed={!cat} onClick={() => setCat('')}>All</button>
               {CATEGORIES.map((c) => (
                 <button key={c} className="toggle-chip" aria-pressed={cat === c} onClick={() => setCat(c)}>{c}</button>

@@ -10,7 +10,7 @@ const NAV = [
   { name: 'wallet', href: '#/wallet', label: 'Wallet', icon: Wallet },
 ]
 
-const CATEGORIES = ['technology', 'education', 'health', 'business', 'social science', 'environment']
+import { FIELDS as CATEGORIES } from '../data/fields'
 
 export default function Shell({ route, children }) {
   const { me } = useApp()
@@ -60,7 +60,7 @@ export default function Shell({ route, children }) {
           <div className="panel">
             <h2>Categories</h2>
             <div className="chips">
-              {CATEGORIES.map((c) => (
+              {CATEGORIES.slice(0, 8).map((c) => (
                 <a key={c} className="chip chip-cat" href="#/explore" style={{ textDecoration: 'none' }}>{c}</a>
               ))}
             </div>
@@ -80,4 +80,3 @@ export default function Shell({ route, children }) {
   )
 }
 
-export { CATEGORIES }

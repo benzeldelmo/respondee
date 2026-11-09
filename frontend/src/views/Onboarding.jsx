@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { api } from '../api'
 import { useApp } from '../app-context'
-import { CATEGORIES } from '../components/Shell'
+import { FIELDS as CATEGORIES } from '../data/fields'
 import { go } from '../router'
 
 const COURSES = ['BS Information Technology', 'BS Computer Science', 'BS Nursing', 'BS Education', 'BS Business Administration', 'BS Psychology', 'BS Civil Engineering']

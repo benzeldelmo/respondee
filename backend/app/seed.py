@@ -70,17 +70,17 @@ def seed(store: Store) -> None:
     rng = random.Random(42)
     now = time.time()
     demo = _person(store, "demo-researcher", "Mika Reyes", "BS Information Technology", 4, 21, "F",
-                   ["technology", "education"])
+                   ["Information Technology", "Education"])
     demo.email = "researcher@g.batstate-u.edu.ph"
     tokens.credit(store, demo.id, 100, "welcome", "Demo account")
 
     crowd = [_person(store, f"student{i}", f"{FIRST[i]} {LAST[i % len(LAST)]}", "BS Information Technology",
-                     3, rng.randint(19, 22), rng.choice("MF"), ["technology"]) for i in range(30)]
+                     3, rng.randint(19, 22), rng.choice("MF"), ["Information Technology"]) for i in range(30)]
     owners = [
-        _person(store, "owner-jonas", "Jonas Dela Cruz", "BS Nursing", 3, 21, "M", ["health"]),
-        _person(store, "owner-ana", "Ana Villanueva", "BS Education", 4, 22, "F", ["education"]),
-        _person(store, "owner-carlo", "Carlo Mendoza", "BS Business Administration", 4, 22, "M", ["business"]),
-        _person(store, "owner-paolo", "Paolo Santos", "BS Computer Science", 4, 21, "M", ["technology"]),
+        _person(store, "owner-jonas", "Jonas Dela Cruz", "BS Nursing", 3, 21, "M", ["Health Sciences"]),
+        _person(store, "owner-ana", "Ana Villanueva", "BS Education", 4, 22, "F", ["Education"]),
+        _person(store, "owner-carlo", "Carlo Mendoza", "BS Business Administration", 4, 22, "M", ["Business and Management"]),
+        _person(store, "owner-paolo", "Paolo Santos", "BS Computer Science", 4, 21, "M", ["Information Technology"]),
     ]
     for o in owners:
         tokens.credit(store, o.id, 100, "welcome", "Demo account")
@@ -89,7 +89,7 @@ def seed(store: Store) -> None:
         title="Social media use and study habits of IT students",
         abstract="This study looks at how much time 3rd-year IT students at BatStateU spend on social media "
                  "during study hours, which platforms they use, and how they rate its effect on their focus.",
-        category="technology", deadline="2026-11-20", required_respondents=30, budget=60,
+        category="Information Technology", deadline="2026-11-20", required_respondents=30, budget=60,
         eligibility_text="3rd-year IT students aged 19-22",
         criteria={**ANY, "courses": ["BS Information Technology"], "year_levels": [3], "age_min": 19, "age_max": 22},
         caption="Need 5 more 3rd-year IT folks for my thesis! Takes about 4 minutes, promise.",
@@ -112,7 +112,7 @@ def seed(store: Store) -> None:
              ["Straight-lining: all Likert answers identical"])
 
     others = [
-        (owners[0], 5, dict(title="Sleep quality during exam week", category="health",
+        (owners[0], 5, dict(title="Sleep quality during exam week", category="Health Sciences",
             abstract="How well do BatStateU students sleep during exam week, and how stressed do they feel?",
             caption="How did you sleep during finals? Anonymous, 5 minutes.", deadline="2026-11-25",
             required_respondents=20, budget=60,
@@ -120,21 +120,21 @@ def seed(store: Store) -> None:
                        Question("q2", "likert", "I felt rested during exam week."),
                        Question("q3", "likert", "Stress kept me awake at night."),
                        Question("q4", "text", "What helps you sleep before an exam?")])),
-        (owners[1], 20, dict(title="Commute time and class attendance", category="education",
+        (owners[1], 20, dict(title="Commute time and class attendance", category="Education",
             abstract="Does a long commute affect how often students are late or absent?",
             caption="Commuters, this one's for you. 3 minutes!", deadline="2026-11-18",
             required_respondents=10, budget=40,
             questions=[Question("q1", "mc", "How long is your commute one way?", ["Under 30 min", "30 to 60 min", "Over 1 hour"]),
                        Question("q2", "likert", "My commute makes me late to class."),
                        Question("q3", "likert", "I have skipped class because of the commute.")])),
-        (owners[2], 30, dict(title="How students spend their weekly allowance", category="business",
+        (owners[2], 30, dict(title="How students spend their weekly allowance", category="Business and Management",
             abstract="A look at budgeting habits: food, load, transport and savings.",
             caption="Quick money survey for our marketing class. No names collected.", deadline="2026-12-02",
             required_respondents=15, budget=45,
             questions=[Question("q1", "mc", "Weekly allowance range?", ["Under 500", "500 to 1000", "1000 to 2000", "Over 2000"]),
                        Question("q2", "mc", "Biggest expense?", ["Food", "Load and data", "Transport", "School supplies"]),
                        Question("q3", "likert", "I save part of my allowance every week.")])),
-        (owners[3], 8, dict(title="Use of AI tools in programming classes", category="technology",
+        (owners[3], 8, dict(title="Use of AI tools in programming classes", category="Computer Science",
             abstract="How students use AI assistants for coding work, and whether they feel it helps them learn.",
             caption="Do you use AI for your coding labs? Honest answers only, it's anonymous.", deadline="2026-12-05",
             required_respondents=25, budget=75,

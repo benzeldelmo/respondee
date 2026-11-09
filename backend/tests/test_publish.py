@@ -10,7 +10,7 @@ def study_body(**over):
     body = {
         "title": "Social media and study habits",
         "abstract": "A short survey.",
-        "category": "technology",
+        "category": "Information Technology",
         "deadline": "2026-12-01",
         "required_respondents": 5,
         "budget": 10,
