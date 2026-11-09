@@ -1,4 +1,4 @@
-# Communities, invite links, legal pages — design
+# Communities, invite links, legal pages, student profile — design
 
 Date: 2026-11-10. Builds on the shipped demo (`docs/superpowers/specs/2026-11-10-demo-prototype-design.md`, branch `feat/demo-prototype`). Deadline: pitch video + deck 2026-11-11.
 
@@ -114,6 +114,71 @@ Respondee stops being a BatStateU-only app and becomes a product any university'
 - Public route: no header works; no `questions` key; counts present; 404 unknown token; a study id in place of a token is 404.
 - Contact: valid 200; bad email/empty/long 422.
 - Existing tests updated for neutral copy where they assert messages.
+
+## Student profile and matching (added 2026-11-10)
+
+Source: the user's "Student Profile Questionnaire" proposal, reviewed together. Agreed direction: keep its categories, ask them progressively so onboarding is not tiring, derive what we can, keep sensitive data out of onboarding.
+
+### Why
+
+Richer, structured profiles let studies reach exactly the students who fit, and let a student see why a study was recommended. The onboarding must stay short or students quit before seeing the feed.
+
+### Derived, never asked
+
+| Field | Derived from |
+|---|---|
+| University (community) | email domain |
+| Public / private | known-school map (unknown schools: not shown) |
+| Education level | year level (1st–5th+ → Undergraduate; Graduate → Graduate) |
+| Province, region | city |
+| Age group (18–24, 25–34, 35+) | age |
+
+Senior high students are out of scope for now (mostly minors; parent consent needed; school emails often not `.edu`).
+
+### Step 1 — required (about 30 seconds)
+
+Age (number, 16–80), sex (Female / Male / Prefer not to say), city or municipality (searchable), degree program (searchable, with Other + text), year level (1st / 2nd / 3rd / 4th / 5th+ / Graduate). Then straight to the feed. Grants the existing +5 tokens.
+
+### Step 2 — "Help us match you" (optional, one screen, chips)
+
+- "Which describe you?" multi-select: Full-time student, Part-time student, Working student, Freelancer, Entrepreneur, Athlete, Student leader, Org officer, Scholar, Student researcher, Living independently, Student parent, First-generation college student.
+- Research interests multi-select (these 13 also become the study categories): Information Technology, Computer Science, Engineering, Education, Business and Management, Health Sciences, Psychology, Social Sciences, Communication and Media, Natural Sciences, Arts and Humanities, Agriculture, Others.
+- Languages: Filipino, English, Other regional language.
+- Research experience: answered a study before (Yes/No), conducted research before (Yes/No).
+- Skippable. Finishing it grants +5 tokens (once).
+
+### Later, in context
+
+- A feed card: "N more studies may fit you — answer 2 quick questions." Shown when studies exist whose criteria need a field the student has not answered.
+- Employment block (shown only if "Working student", "Freelancer" or "Entrepreneur" is picked, or a study needs it): employment type (Full-time / Part-time / Freelance / Self-employed), industry (IT / Education / Healthcare / Business / Government / Engineering / Others), main financial support (Parents / Scholarship / Personal income / Government assistance / Combination / Others).
+- Enrollment status (Regular / Irregular / Part-time / On leave) and household ("Who do you live with?") only when a study needs them.
+
+### Sensitive fields (RA 10173 sensitive personal information)
+
+Civil status, PWD, Indigenous Peoples membership, financially supporting others. Never in onboarding. Asked only from a study that requires one, with a consent line naming that study and purpose; every option includes "Prefer not to say". Researchers never see the raw answer, only whether the student matched. Stored apart from the rest of the profile.
+
+### Tags (rules, not AI)
+
+Tags are computed by plain rules from answers (age group, level, year, program field, each picked trait, employed yes/no). Raw answers and tags are stored separately; the profile page shows "How we match you" with the tags and lets the student edit answers. No tag is ever inferred from an unrelated answer.
+
+### Study criteria (extended)
+
+Existing keys plus: `programs` (fields of study), `levels` (Undergraduate / Graduate), `traits_any`, `employed` (true/false/null), `languages_any`, `public_only` (true/null), `sensitive` (list of required sensitive fields with accepted values). AI eligibility parsing maps the researcher's text onto these keys; the researcher confirms them, as today.
+
+### Matching
+
+- **Eligible**: every criterion the study sets is answered and matches → in the feed, can answer.
+- **May qualify**: nothing contradicts, but some required fields are unanswered → counted in the "N more studies may fit you" card; answering the missing fields resolves it.
+- **Not eligible**: a criterion contradicts → hidden.
+- AI never decides eligibility. Researchers still see quality flags and decide on responses.
+
+### Profile page
+
+Sections (About you, How you study, Work, Interests, Private answers) each editable; "How we match you" tag list; a line stating sensitive answers are never shown to researchers.
+
+### Order of work
+
+Build communities + invite + legal first (smaller, needed for the share story on camera), then the profile. If time runs out, the profile ships as Step 1 + Step 2 only, without the in-context questions and sensitive fields.
 
 ## Demo network and deployment
 
