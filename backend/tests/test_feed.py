@@ -78,3 +78,19 @@ def test_get_study_includes_questions(client):
     body = client.get(f"/api/studies/{s.id}", headers=h(res)).json()
     assert [q["id"] for q in body["questions"]] == ["q1", "q2", "q3"]
     assert client.get("/api/studies/nope", headers=h(res)).status_code == 404
+
+
+def test_study_has_minutes_estimate(client):
+    res = signup(client, "Res")
+    make_study(client, res["id"])  # 3 questions x 15s = 45s -> 1 min
+    me = signup(client, "Me")
+    assert client.get("/api/feed", headers=h(me)).json()[0]["est_minutes"] == 1
+
+
+def test_post_says_if_viewer_answered(client):
+    res, me = signup(client, "Res"), signup(client, "Me")
+    s = make_study(client, res["id"])
+    url = f"/api/studies/{s.id}"
+    assert client.get(url, headers=h(me)).json()["post"]["you_answered"] is False
+    client.app.state.store.responses["r"] = Response("r", s.id, me["id"], {}, 50, [], "valid")
+    assert client.get(url, headers=h(me)).json()["post"]["you_answered"] is True

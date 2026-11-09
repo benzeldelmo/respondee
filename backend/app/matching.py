@@ -1,4 +1,7 @@
+import math
 from dataclasses import asdict
+
+from .quality import estimated_seconds
 
 from .store import Store, Study
 
@@ -63,6 +66,7 @@ def post_block(store: Store, study: Study, viewer_id: str) -> dict:
         "hearted": viewer_id in study.hearts,
         "comment_count": sum(1 for c in store.comments.values() if c.study_id == study.id),
         "answered_count": answered_count(store, study.id),
+        "you_answered": has_answered(store, study.id, viewer_id),
     }
 
 
@@ -72,5 +76,6 @@ def study_out(store: Store, study: Study, viewer_id: str, questions: bool = True
     if not questions:
         d.pop("questions")
         d["question_count"] = len(study.questions)
+    d["est_minutes"] = max(1, math.ceil(estimated_seconds(study.questions) / 60))
     d["post"] = post_block(store, study, viewer_id)
     return d

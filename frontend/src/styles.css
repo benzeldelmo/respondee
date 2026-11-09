@@ -62,14 +62,14 @@ h2 { font-size: 18px; font-weight: 800; letter-spacing: -0.01em; }
 .icon-btn {
   display: inline-flex; align-items: center; gap: 6px; min-height: 44px; min-width: 44px;
   padding: 0 10px; border-radius: 999px; color: var(--muted); font-weight: 600; font-size: 14px;
-  transition: color 0.15s, background 0.15s;
+  transition: color 0.15s, background 0.15s; text-decoration: none;
 }
 .icon-btn:hover { background: var(--hover); color: var(--ink); }
 .icon-btn.on { color: #d92d6b; }
 .icon-btn.on svg { fill: currentColor; }
 
 /* Chips */
-.chip { display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; border-radius: 999px; font-size: 13px; font-weight: 700; }
+.chip { text-decoration: none; display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; border-radius: 999px; font-size: 13px; font-weight: 700; }
 .chip-cat { background: var(--brand-soft); color: var(--brand-ink); text-transform: capitalize; }
 .chip-token { background: var(--token); color: var(--token-ink); font-weight: 800; }
 .chip-sample { background: var(--warn-bg); color: #7a4b00; }
