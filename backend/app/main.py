@@ -6,8 +6,8 @@ from dotenv import load_dotenv
 from fastapi import Depends, FastAPI, HTTPException, Request
 from pydantic import BaseModel, Field
 
-from . import ai, matching, tokens
-from .store import Question, Store, Study, User
+from . import ai, matching, quality, tokens
+from .store import Question, Response, Store, Study, User
 
 load_dotenv()
 
@@ -56,6 +56,10 @@ class StudyIn(BaseModel):
     criteria: CriteriaIn = CriteriaIn()
     caption: str = Field(default="", max_length=500)
     questions: list[QuestionIn] = Field(min_length=1, max_length=50)
+
+
+class AnswersIn(BaseModel):
+    answers: dict[str, int | str]
 
 
 AI_DOWN = "AI service unavailable, enter criteria manually"
@@ -160,6 +164,46 @@ def create_app(seed: bool = True) -> FastAPI:
         own = sorted((s for s in store.studies.values() if s.owner_id == user.id), key=lambda s: -s.created_at)
         return [{**matching.study_out(store, s, user.id, questions=False),
                  "response_count": matching.answered_count(store, s.id)} for s in own]
+
+    @app.post("/api/studies/{study_id}/start")
+    def start(study_id: str, user: User = Depends(current_user)):
+        get_study(study_id)
+        store.starts.setdefault((study_id, user.id), time.time())
+        return {"ok": True}
+
+    @app.post("/api/studies/{study_id}/responses")
+    def respond(study_id: str, body: AnswersIn, user: User = Depends(current_user)):
+        study = get_study(study_id)
+        if study.owner_id == user.id:
+            raise HTTPException(403, "You can't answer your own study")
+        if not matching.is_eligible(user.profile, study.criteria):
+            raise HTTPException(403, "You don't meet this study's eligibility")
+        if matching.has_answered(store, study.id, user.id):
+            raise HTTPException(409, "You already answered this study")
+        if study.status != "open" or matching.is_full(store, study):
+            raise HTTPException(409, "This study is no longer taking responses")
+        for q in study.questions:
+            if q.id not in body.answers:
+                raise HTTPException(422, f"'{q.text}' needs an answer")
+            err = quality.answer_error(q, body.answers[q.id])
+            if err:
+                raise HTTPException(422, err)
+        answers = {q.id: body.answers[q.id] for q in study.questions}
+        started = store.starts.get((study.id, user.id))
+        duration = time.time() - started if started else 0.0
+        flags = quality.quality_flags(study.questions, answers, duration)
+        resp = Response(id=store.new_id("r"), study_id=study.id, user_id=user.id, answers=answers,
+                        duration_seconds=round(duration, 1), flags=flags,
+                        status="flagged" if flags else "valid")
+        store.responses[resp.id] = resp
+        if not flags:
+            pay(study, user.id)
+        return {"status": resp.status, "reward": study.reward, "flags": flags}
+
+    def pay(study: Study, user_id: str):
+        amount = min(study.reward, study.held)
+        study.held -= amount
+        tokens.credit(store, user_id, amount, "reward", f"Answered: {study.title}")
 
     app.state.current_user = current_user
     return app
