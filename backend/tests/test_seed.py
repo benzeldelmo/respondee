@@ -59,3 +59,9 @@ def test_seed_categories_are_fields():
     from app.profile import FIELDS
     client = seeded()
     assert all(s.category in FIELDS for s in client.app.state.store.studies.values())
+
+
+def test_seeded_authors_have_program():
+    client = seeded()
+    me = signup(client, "Newbie")
+    assert all(s["post"]["author"]["program"] for s in client.get("/api/feed", headers=h(me)).json())

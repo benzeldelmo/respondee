@@ -6,7 +6,7 @@ from dotenv import load_dotenv
 from fastapi import Depends, FastAPI, HTTPException, Request
 from pydantic import BaseModel, Field
 
-from . import ai, analysis, auth, communities, matching, quality, tokens
+from . import ai, analysis, auth, communities, matching, profile as prof, quality, tokens
 from .store import Comment, ContactMessage, Question, Response, Store, Study, User
 
 load_dotenv()
@@ -27,14 +27,6 @@ class ContactIn(BaseModel):
 
 class GoogleIn(BaseModel):
     credential: str = Field(min_length=1)
-
-
-class ProfileIn(BaseModel):
-    course: str = Field(min_length=1)
-    year_level: int = Field(ge=1, le=6)
-    age: int = Field(ge=15, le=80)
-    sex: str
-    interests: list[str] = []
 
 
 class TextIn(BaseModel):
@@ -82,8 +74,12 @@ AI_DOWN = "AI service unavailable, enter criteria manually"
 
 def user_out(u: User) -> dict:
     school = communities.school_info(u.community)
-    return {"id": u.id, "email": u.email, "name": u.name, "balance": u.balance, "profile": u.profile,
-            "community": u.community, "community_name": school["name"]}
+    out = {"id": u.id, "email": u.email, "name": u.name, "balance": u.balance, "profile": u.profile,
+           "community": u.community, "community_name": school["name"], "derived": None, "tags": []}
+    if u.profile:
+        out["derived"] = prof.derived(u.profile, u.community)
+        out["tags"] = prof.tags(u.profile, u.community)
+    return out
 
 
 def create_app(seed: bool = True) -> FastAPI:
@@ -148,7 +144,7 @@ def create_app(seed: bool = True) -> FastAPI:
             "status": study.status, "full": answered >= study.required_respondents,
             "community": study.community, "community_name": communities.school_info(study.community)["name"],
             "author": {"name": owner.name if owner else "Unknown",
-                       "program": ((owner.profile or {}).get("program") or (owner.profile or {}).get("course", "")) if owner else ""},
+                       "program": (owner.profile or {}).get("program", "") if owner else ""},
             "caption": study.caption,
         }
 
@@ -182,11 +178,34 @@ def create_app(seed: bool = True) -> FastAPI:
         return user_out(user)
 
     @app.put("/api/me/profile")
-    def set_profile(body: ProfileIn, user: User = Depends(current_user)):
+    def set_profile(body: prof.Step1, user: User = Depends(current_user)):
         first = user.profile is None
-        user.profile = body.model_dump()
+        base = user.profile or {"traits": [], "interests": [], "languages": [], "answered_before": None,
+                                "conducted_before": None, "more_done": False, "employment": None,
+                                "enrollment": None, "household": None}
+        user.profile = {**base, **body.model_dump()}
         if first:
             tokens.credit(store, user.id, 5, "profile", "Profile completed")
+        return user_out(user)
+
+    def need_profile(user: User) -> dict:
+        if not user.profile:
+            raise HTTPException(409, "Finish the first step of your profile first")
+        return user.profile
+
+    @app.put("/api/me/profile/more")
+    def set_more(body: prof.Step2, user: User = Depends(current_user)):
+        p = need_profile(user)
+        first = not p.get("more_done")
+        user.profile = {**p, **body.model_dump(), "more_done": True}
+        if first:
+            tokens.credit(store, user.id, 5, "profile", "Matching details added")
+        return user_out(user)
+
+    @app.put("/api/me/profile/extra")
+    def set_extra(body: prof.Extra, user: User = Depends(current_user)):
+        p = need_profile(user)
+        user.profile = {**p, **body.model_dump(exclude_unset=True, mode="json")}
         return user_out(user)
 
     @app.get("/api/wallet")
@@ -387,7 +406,7 @@ def create_app(seed: bool = True) -> FastAPI:
         author = store.users.get(c.user_id)
         return {"id": c.id, "text": c.text, "created_at": c.created_at,
                 "author": {"name": author.name if author else "Unknown",
-                           "course": (author.profile or {}).get("course", "") if author else ""}}
+                           "program": (author.profile or {}).get("program", "") if author else ""}}
 
     @app.get("/api/studies/{study_id}/comments")
     def comments(study_id: str, user: User = Depends(current_user)):

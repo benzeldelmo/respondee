@@ -10,7 +10,7 @@ def is_eligible(profile: dict | None, criteria: dict) -> bool:
     if not profile:
         return False
     courses = [c.strip().lower() for c in criteria.get("courses") or []]
-    if courses and profile["course"].strip().lower() not in courses:
+    if courses and profile.get("program", "").strip().lower() not in courses:
         return False
     years = criteria.get("year_levels") or []
     if years and profile["year_level"] not in years:
@@ -59,7 +59,7 @@ def post_block(store: Store, study: Study, viewer_id: str) -> dict:
     owner = store.users.get(study.owner_id)
     return {
         "author": {"name": owner.name if owner else "Unknown",
-                   "course": (owner.profile or {}).get("course", "") if owner else ""},
+                   "program": (owner.profile or {}).get("program", "") if owner else ""},
         "caption": study.caption,
         "created_at": study.created_at,
         "heart_count": len(study.hearts),

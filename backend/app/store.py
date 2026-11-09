@@ -11,7 +11,7 @@ class User:
     name: str
     balance: int = 0
     community: str = ""
-    profile: dict | None = None  # {course, year_level, age, sex, interests}
+    profile: dict | None = None  # see profile.py: Step1 + Step2 + Extra keys
 
 
 @dataclass

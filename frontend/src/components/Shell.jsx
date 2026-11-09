@@ -31,7 +31,7 @@ export default function Shell({ route, children }) {
               <Avatar name={me.name} />
               <span style={{ minWidth: 0 }}>
                 <b style={{ display: 'block' }}>{me.name}</b>
-                <span className="muted" style={{ fontSize: 13 }}>{me.profile?.course || 'Finish your profile'}</span>
+                <span className="muted" style={{ fontSize: 13 }}>{me.profile?.program || 'Finish your profile'}</span>
               </span>
             </a>
           )}

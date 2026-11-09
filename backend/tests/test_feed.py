@@ -51,7 +51,7 @@ def test_feed_excludes_answered(client):
 
 def test_feed_ranks_by_interest(client):
     res = signup(client, "Res")
-    me = signup(client, "Me")
+    me = signup(client, "Me", more=True)
     make_study(client, res["id"], title="health", category="Health Sciences", deadline="2026-11-12")
     make_study(client, res["id"], title="tech", category="Information Technology", deadline="2026-12-30")
     titles = [s["title"] for s in client.get("/api/feed", headers=h(me)).json()]
@@ -66,7 +66,7 @@ def test_feed_item_shape(client):
     assert "questions" not in item
     assert item["question_count"] == 3
     post = item["post"]
-    assert post["author"] == {"name": "Res", "course": "BS Information Technology"}
+    assert post["author"] == {"name": "Res", "program": "BS Information Technology"}
     assert post["caption"] == "Help!"
     assert post["heart_count"] == 1 and post["hearted"] is True
     assert post["comment_count"] == 0 and post["answered_count"] == 0

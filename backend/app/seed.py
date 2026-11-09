@@ -20,9 +20,27 @@ COMMENTS = [
 ]
 
 
-def _person(store: Store, uid: str, name: str, course: str, year: int, age: int, sex: str, interests):
-    u = User(id=uid, email=f"{uid}@g.batstate-u.edu.ph", name=name,
-             profile={"course": course, "year_level": year, "age": age, "sex": sex, "interests": interests})
+PROGRAM_FIELD = {
+    "BS Information Technology": "Information Technology", "BS Computer Science": "Computer Science",
+    "BS Nursing": "Health Sciences", "BS Education": "Education",
+    "BS Business Administration": "Business and Management",
+}
+PLACES = [("Batangas City", "Batangas"), ("Lipa City", "Batangas"), ("Tanauan City", "Batangas"),
+          ("Santo Tomas City", "Batangas"), ("Calaca City", "Batangas")]
+CROWD_TRAITS = [["Full-time student"], ["Working student"], ["Full-time student", "Scholar"],
+                ["Full-time student", "Student leader"], ["Part-time student", "Working student"]]
+
+
+def _person(store: Store, uid: str, name: str, course: str, year: int, age: int, sex: str, interests,
+            traits=None, i: int = 0):
+    city, province = PLACES[i % len(PLACES)]
+    u = User(id=uid, email=f"{uid}@g.batstate-u.edu.ph", name=name, profile={
+        "age": age, "sex": sex, "city": city, "province": province, "region": "CALABARZON",
+        "program": course, "program_field": PROGRAM_FIELD.get(course, "Others"), "year_level": year,
+        "traits": traits or ["Full-time student"], "interests": interests, "languages": ["Filipino", "English"],
+        "answered_before": True, "conducted_before": False, "more_done": True,
+        "employment": None, "enrollment": None, "household": None,
+    })
     u.community = community_of(u.email)
     store.users[uid] = u
     return u
@@ -75,7 +93,8 @@ def seed(store: Store) -> None:
     tokens.credit(store, demo.id, 100, "welcome", "Demo account")
 
     crowd = [_person(store, f"student{i}", f"{FIRST[i]} {LAST[i % len(LAST)]}", "BS Information Technology",
-                     3, rng.randint(19, 22), rng.choice("MF"), ["Information Technology"]) for i in range(30)]
+                     3, rng.randint(19, 22), rng.choice("MF"), ["Information Technology"],
+                     traits=CROWD_TRAITS[i % len(CROWD_TRAITS)], i=i) for i in range(30)]
     owners = [
         _person(store, "owner-jonas", "Jonas Dela Cruz", "BS Nursing", 3, 21, "M", ["Health Sciences"]),
         _person(store, "owner-ana", "Ana Villanueva", "BS Education", 4, 22, "F", ["Education"]),

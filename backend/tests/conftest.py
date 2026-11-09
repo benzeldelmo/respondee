@@ -5,11 +5,22 @@ from app.main import create_app
 from app.store import Question, Study
 
 DEFAULT_PROFILE = {
-    "course": "BS Information Technology",
-    "year_level": 3,
     "age": 20,
     "sex": "F",
+    "city": "Batangas City",
+    "province": "Batangas",
+    "region": "CALABARZON",
+    "program": "BS Information Technology",
+    "program_field": "Information Technology",
+    "year_level": 3,
+}
+
+MORE = {
+    "traits": ["Full-time student"],
     "interests": ["Information Technology", "Education"],
+    "languages": ["Filipino", "English"],
+    "answered_before": False,
+    "conducted_before": False,
 }
 
 ANY = {"courses": [], "year_levels": [], "age_min": None, "age_max": None, "sex": []}
@@ -31,7 +42,7 @@ def h(user):
     return {"X-User-Id": user["id"]}
 
 
-def signup(client, name="Ana", email=None, profile=True, profile_data=None):
+def signup(client, name="Ana", email=None, profile=True, profile_data=None, more=False):
     email = email or f"{name.lower()}@g.batstate-u.edu.ph"
     r = client.post("/api/signup", json={"email": email, "name": name})
     assert r.status_code == 200, r.text
@@ -40,6 +51,10 @@ def signup(client, name="Ana", email=None, profile=True, profile_data=None):
         r = client.put("/api/me/profile", json=profile_data or DEFAULT_PROFILE, headers=h(user))
         assert r.status_code == 200, r.text
         user = r.json()
+        if more:
+            r = client.put("/api/me/profile/more", json=MORE, headers=h(user))
+            assert r.status_code == 200, r.text
+            user = r.json()
     return user
 
 

@@ -78,7 +78,7 @@ def test_publish_saves_caption(client):
     assert r.status_code == 200, r.text
     post = r.json()["post"]
     assert post["caption"] == "Need 6 more IT folks!"
-    assert post["author"] == {"name": "Mika", "course": "BS Information Technology"}
+    assert post["author"] == {"name": "Mika", "program": "BS Information Technology"}
 
 
 def test_publish_holds_budget(client):
