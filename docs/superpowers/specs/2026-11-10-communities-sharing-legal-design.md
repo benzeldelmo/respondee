@@ -18,7 +18,7 @@ Respondee stops being a BatStateU-only app and becomes a product any university'
 
 ## Non-goals
 
-- Real email verification (still a demo; same email = log back in).
+- Email verification beyond Google Sign-In.
 - Cross-community studies (e.g. "open to all schools"). Not now.
 - Admin moderation of contact messages (stored, not shown in the UI).
 - Lawyer-reviewed legal text.
@@ -114,6 +114,14 @@ Respondee stops being a BatStateU-only app and becomes a product any university'
 - Public route: no header works; no `questions` key; counts present; 404 unknown token; a study id in place of a token is 404.
 - Contact: valid 200; bad email/empty/long 422.
 - Existing tests updated for neutral copy where they assert messages.
+
+## Sign in with Google (added 2026-11-10)
+
+- Students sign in with Google (Google Identity Services button). BatStateU student accounts are Google Workspace accounts, so Google proves the email; the community and open-school rules apply to the verified email. Unverified emails (`email_verified` false) are refused.
+- Backend verifies the ID token with `google-auth` against `GOOGLE_CLIENT_ID` (env), then issues its own random session token (`secrets.token_urlsafe(24)`), kept in memory, sent by the frontend as `Authorization: Bearer <token>`.
+- Demo mode (`RESPONDEE_DEV_AUTH=1`, the default when `GOOGLE_CLIENT_ID` is unset): the old email form and "Use demo researcher account" stay, and the `X-User-Id` header keeps working for tests and seeded accounts. With Google configured and dev auth off, only Bearer sessions work.
+- The user must create the OAuth Client ID (Google Cloud Console, Web application, Authorized JavaScript origins `http://localhost:5173` and later the deployed URL). Never committed; read from env (`GOOGLE_CLIENT_ID` backend, `VITE_GOOGLE_CLIENT_ID` frontend, or served by `GET /api/auth/config`).
+- Sign out clears the session server-side.
 
 ## Student profile and matching (added 2026-11-10)
 

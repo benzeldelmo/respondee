@@ -83,6 +83,26 @@ frontend/src/
 - [ ] **Step 4: Run** full suite → PASS (fix existing tests only where they asserted the old domain copy).
 - [ ] **Step 5: Commit** `feat(backend): university communities by email domain`.
 
+### Task 1b: Sign in with Google and sessions
+
+**Files:** Create `backend/app/auth.py`, `backend/tests/test_auth.py`; Modify `main.py` (`current_user`, routes), `requirements.txt` (`google-auth`, `requests`), `.env.example`; frontend `api.js`, `views/SignUp.jsx`, `App.jsx` (`signOut`)
+
+**Interfaces:**
+- `auth.verify_google(credential: str) -> dict` (claims; raises `ValueError` on any failure) using `google.oauth2.id_token.verify_oauth2_token(credential, google.auth.transport.requests.Request(), os.environ["GOOGLE_CLIENT_ID"])`.
+- `auth.dev_auth_enabled() -> bool` = `RESPONDEE_DEV_AUTH` env "1", or unset and no `GOOGLE_CLIENT_ID`.
+- `store.sessions: dict[str, str]` token → user id.
+- `GET /api/auth/config` → `{google_client_id: str | None, dev_auth: bool}`.
+- `POST /api/auth/google {credential}` → `{token, user}`; 401 bad token; 400 unverified email / non-edu / school not open (same copy as sign-up); creates the user (name from `name` claim) or returns the existing one.
+- `POST /api/auth/logout` (Bearer) → `{ok: true}`, removes the session.
+- `POST /api/signup` and the `X-User-Id` header only when `dev_auth_enabled()`; otherwise 404 / ignored. Signup in dev mode also returns `token`.
+- `current_user`: `Authorization: Bearer` first, then `X-User-Id` if dev auth.
+- Frontend: `api.js` sends `Authorization: Bearer ${localStorage.session}` when present, else `X-User-Id`; SignUp loads `https://accounts.google.com/gsi/client` when `google_client_id` is set and renders the official button (`google.accounts.id.renderButton`, theme outline, size large, text "continue_with", shape pill); the email form and demo button show only when `dev_auth`.
+
+- [ ] **Step 1: Failing tests** (`verify_google` monkeypatched): `test_google_login_creates_user` (claims `{email: "ana@g.batstate-u.edu.ph", email_verified: True, name: "Ana Cruz"}` → 200, token, community batstate); `test_google_login_existing_user_same_id`; `test_google_unverified_400`; `test_google_bad_token_401`; `test_google_school_not_open_400`; `test_bearer_session_works` (GET /api/me with Bearer); `test_logout_kills_session` (→ 401 after); `test_dev_auth_off_blocks_header_and_signup` (`GOOGLE_CLIENT_ID` set, `RESPONDEE_DEV_AUTH` unset → X-User-Id 401, `/api/signup` 404); `test_auth_config`.
+- [ ] **Step 2: Run** → FAIL. **Step 3: Implement.** **Step 4: Run** full suite → PASS (conftest sets `RESPONDEE_DEV_AUTH=1`).
+- [ ] **Step 5: Verify** frontend build; with no client id the dev form still works end to end.
+- [ ] **Step 6: Commit** `feat: sign in with Google and server sessions`.
+
 ### Task 2: Public invite and contact (backend)
 
 **Files:** Create `backend/tests/test_public.py`; Modify `store.py`, `main.py`, `seed.py` (tokens for seeded studies)
