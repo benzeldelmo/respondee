@@ -6,7 +6,7 @@ from dotenv import load_dotenv
 from fastapi import Depends, FastAPI, HTTPException, Request
 from pydantic import BaseModel, Field
 
-from . import ai, matching, quality, tokens
+from . import ai, analysis, matching, quality, tokens
 from .store import Question, Response, Store, Study, User
 
 load_dotenv()
@@ -62,6 +62,7 @@ class AnswersIn(BaseModel):
     answers: dict[str, int | str]
 
 
+INSIGHT_COST = 3
 AI_DOWN = "AI service unavailable, enter criteria manually"
 
 
@@ -190,7 +191,7 @@ def create_app(seed: bool = True) -> FastAPI:
                 raise HTTPException(422, err)
         answers = {q.id: body.answers[q.id] for q in study.questions}
         started = store.starts.get((study.id, user.id))
-        duration = time.time() - started if started else 0.0
+        duration = time.time() - started if started is not None else 0.0
         flags = quality.quality_flags(study.questions, answers, duration)
         resp = Response(id=store.new_id("r"), study_id=study.id, user_id=user.id, answers=answers,
                         duration_seconds=round(duration, 1), flags=flags,
@@ -204,6 +205,81 @@ def create_app(seed: bool = True) -> FastAPI:
         amount = min(study.reward, study.held)
         study.held -= amount
         tokens.credit(store, user_id, amount, "reward", f"Answered: {study.title}")
+
+    def own_study(study_id: str, user: User) -> Study:
+        study = get_study(study_id)
+        if study.owner_id != user.id:
+            raise HTTPException(403, "Only the researcher can do this")
+        return study
+
+    def study_responses(study_id: str):
+        return [r for r in store.responses.values() if r.study_id == study_id]
+
+    @app.get("/api/studies/{study_id}/results")
+    def results(study_id: str, user: User = Depends(current_user)):
+        study = own_study(study_id, user)
+        rs = study_responses(study.id)
+        return {
+            "study": matching.study_out(store, study, user.id),
+            "stats": analysis.compute_stats(study, rs),
+            "responses": [{"id": r.id, "user_id": r.user_id, "status": r.status, "flags": r.flags,
+                           "duration_seconds": r.duration_seconds, "sample": r.sample} for r in rs],
+            "has_sample": any(r.sample for r in rs),
+        }
+
+    def flagged_response(response_id: str, user: User):
+        resp = store.responses.get(response_id)
+        if not resp:
+            raise HTTPException(404, "Response not found")
+        study = own_study(resp.study_id, user)
+        if resp.status != "flagged":
+            raise HTTPException(409, "Only flagged responses can be reviewed")
+        return resp, study
+
+    @app.post("/api/responses/{response_id}/approve")
+    def approve(response_id: str, user: User = Depends(current_user)):
+        resp, study = flagged_response(response_id, user)
+        resp.status = "approved"
+        pay(study, resp.user_id)
+        return {"id": resp.id, "status": resp.status}
+
+    @app.post("/api/responses/{response_id}/reject")
+    def reject(response_id: str, user: User = Depends(current_user)):
+        resp, study = flagged_response(response_id, user)
+        resp.status = "rejected"
+        if study.status == "closed":  # nothing left to fund: return the reserved reward
+            amount = min(study.reward, study.held)
+            study.held -= amount
+            tokens.credit(store, user.id, amount, "refund", f"Rejected response refund: {study.title}")
+        return {"id": resp.id, "status": resp.status}
+
+    @app.post("/api/studies/{study_id}/insights")
+    def insights(study_id: str, user: User = Depends(current_user)):
+        study = own_study(study_id, user)
+        try:
+            tokens.debit(store, user.id, INSIGHT_COST, "ai", f"AI insights: {study.title}")
+        except tokens.InsufficientTokens as e:
+            raise HTTPException(400, str(e))
+        payload = {"title": study.title, "abstract": study.abstract,
+                   "stats": analysis.compute_stats(study, study_responses(study.id))}
+        try:
+            summary = ai.summarize(payload)
+        except ai.AIError:
+            tokens.credit(store, user.id, INSIGHT_COST, "refund", "AI insights failed, refunded")
+            raise HTTPException(502, "AI service unavailable, no tokens were charged")
+        return {"summary": summary, "cost": INSIGHT_COST}
+
+    @app.post("/api/studies/{study_id}/close")
+    def close(study_id: str, user: User = Depends(current_user)):
+        study = own_study(study_id, user)
+        if study.status == "open":
+            pending = sum(1 for r in study_responses(study.id) if r.status == "flagged")
+            refund = max(study.held - pending * study.reward, 0)
+            study.held -= refund
+            study.status = "closed"
+            if refund:
+                tokens.credit(store, user.id, refund, "refund", f"Unused tokens returned: {study.title}")
+        return matching.study_out(store, study, user.id)
 
     app.state.current_user = current_user
     return app
