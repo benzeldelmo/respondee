@@ -79,7 +79,7 @@ export default function SignUp() {
   }
 
   async function useDemo() {
-    await setUser({ id: 'demo-researcher' })
+    await setUser({ id: 'demo-researcher', token: null })
     go('/')
   }
 

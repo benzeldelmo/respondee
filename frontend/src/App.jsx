@@ -12,6 +12,7 @@ import Landing from './views/Landing'
 import Feed from './views/Feed'
 import MyResearch from './views/MyResearch'
 import Onboarding from './views/Onboarding'
+import Profile from './views/Profile'
 import Results from './views/Results'
 import SignUp from './views/SignUp'
 import StudyPage from './views/StudyPage'
@@ -50,8 +51,11 @@ export default function App() {
 
   const setUser = useCallback((u) => {
     localStorage.setItem('userId', u.id)
-    if (u.token) localStorage.setItem('session', u.token)
-    else localStorage.removeItem('session')
+    // A token key (even null) replaces the session; leaving it out keeps the current one
+    if ('token' in u) {
+      if (u.token) localStorage.setItem('session', u.token)
+      else localStorage.removeItem('session')
+    }
     if (u.email) setMe(u)
     else return refreshMe()
   }, [refreshMe])
@@ -75,6 +79,7 @@ export default function App() {
   else if (route.name === 'welcome' || (!me && route.name === 'feed')) page = <Landing section={route.query?.s} />
   else if (!me || route.name === 'signup') page = <SignUp />
   else if (!me.profile) page = <Onboarding />
+  else if (route.name === 'onboarding' && route.query?.step === '2') page = <Onboarding step={2} />
   else page = <Shell route={route}>{screen(route)}</Shell>
 
   return (
@@ -104,7 +109,7 @@ function screen(route) {
       return <Results id={route.id} />
     case 'profile':
     case 'onboarding':
-      return <Onboarding edit />
+      return <Profile />
     default:
       return <div className="empty">Coming soon</div>
   }

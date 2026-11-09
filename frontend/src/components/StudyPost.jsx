@@ -12,6 +12,12 @@ export function eligibilityLine(c = {}) {
   if (c.courses?.length) parts.push(c.courses.join(', '))
   if (c.age_min != null || c.age_max != null) parts.push(`ages ${c.age_min ?? '?'}–${c.age_max ?? '?'}`)
   if (c.sex?.length === 1) parts.push(c.sex[0] === 'F' ? 'female' : 'male')
+  if (c.levels?.length === 1) parts.push(c.levels[0].toLowerCase())
+  if (c.programs?.length) parts.push(c.programs.length > 2 ? `${c.programs.length} fields` : c.programs.join(' / '))
+  if (c.traits_any?.length) parts.push(c.traits_any.map((t) => t.toLowerCase()).join(' or '))
+  if (c.employed === true) parts.push('currently employed')
+  if (c.employed === false) parts.push('not employed')
+  if (c.public_only) parts.push('public universities')
   return parts.length ? parts.join(' · ') : 'any student'
 }
 

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { api } from '../api'
 import { FIELDS as CATEGORIES } from '../data/fields'
+import MayQualify from '../components/MayQualify'
 import StudyPost from '../components/StudyPost'
 
 const TABS = [['foryou', 'For you'], ['trending', 'Trending'], ['latest', 'Latest']]
@@ -11,9 +12,8 @@ export default function Feed({ explore = false }) {
   const [tab, setTab] = useState('foryou')
   const [cat, setCat] = useState('')
 
-  useEffect(() => {
-    api('/feed').then(setItems).catch((e) => setError(e.message))
-  }, [])
+  const loadFeed = () => api('/feed').then(setItems).catch((e) => setError(e.message))
+  useEffect(() => { loadFeed() }, [])
 
   const shown = useMemo(() => {
     let list = [...(items || [])]
@@ -44,6 +44,7 @@ export default function Feed({ explore = false }) {
           </div>
         )}
       </div>
+      {!explore && <MayQualify onAnswered={loadFeed} />}
       {error && <p className="notice bad" style={{ margin: 16 }}>{error}</p>}
       {items === null && !error && [0, 1].map((i) => <div key={i} className="skeleton" style={{ height: 220, margin: 16 }} />)}
       {items && shown.length === 0 && (

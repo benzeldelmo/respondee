@@ -382,3 +382,29 @@ h2 { font-size: 18px; font-weight: 800; letter-spacing: -0.01em; }
 .legal ul { padding-left: 20px; display: flex; flex-direction: column; gap: 8px; }
 .contact-form { display: flex; flex-direction: column; gap: 18px; margin-top: 24px; }
 @media (max-width: 1023px) { .legal { padding: 32px 20px 56px; } }
+
+/* Search select */
+.search-select { position: relative; }
+.search-select__box { position: relative; }
+.search-select__box .input { padding-right: 40px; }
+.search-select__icon { position: absolute; right: 14px; top: 50%; transform: translateY(-50%); color: var(--muted); pointer-events: none; }
+.search-select__list { position: absolute; z-index: 20; top: 100%; left: 0; right: 0; margin-top: 6px; padding: 6px; list-style: none; background: #fff; border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 12px 32px -12px rgb(15 13 20 / 0.25); max-height: 300px; overflow-y: auto; }
+.search-select__list li { min-height: 44px; display: flex; align-items: center; padding: 0 12px; border-radius: 10px; cursor: pointer; }
+.search-select__list li[data-active] { background: var(--hover); }
+.search-select__list li[aria-selected='true'] { font-weight: 700; color: var(--brand-ink); }
+.search-select__empty { color: var(--muted); cursor: default !important; }
+
+/* Onboarding steps */
+.steps-bar { display: flex; align-items: center; gap: 10px; font-size: 13px; font-weight: 700; color: var(--muted); }
+.steps-bar .meter { flex: 1; margin: 0; }
+.chip-group { display: flex; flex-direction: column; gap: 8px; }
+.skip-link { align-self: center; color: var(--muted); font-weight: 600; min-height: 44px; display: inline-flex; align-items: center; }
+
+/* May-qualify card */
+.may-qualify { margin: 16px 20px 4px; border: 1px solid var(--line); border-radius: var(--radius-card); background: var(--brand-soft); }
+.may-qualify__head { display: flex; align-items: center; gap: 12px; padding: 14px 16px; color: var(--brand-ink); }
+.may-qualify__head .label { color: var(--ink); }
+.may-qualify__body { background: #fff; border-top: 1px solid var(--line); border-radius: 0 0 var(--radius-card) var(--radius-card); padding: 16px; display: flex; flex-direction: column; gap: 24px; }
+.may-qualify__q + .may-qualify__q { border-top: 1px solid var(--line); padding-top: 20px; }
+@media (max-width: 1023px) { .may-qualify { margin: 12px 16px 4px; } }
+.crit-more summary { cursor: pointer; font-weight: 700; min-height: 44px; display: flex; align-items: center; color: var(--brand-ink); }

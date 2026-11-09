@@ -4,12 +4,18 @@ const COLORS = ['var(--token)', 'var(--brand)', '#c4b5fd', 'var(--token)']
 
 // One orchestrated moment: tokens count up while coins fall. Reduced motion shows the final state.
 export default function Celebrate({ amount, title, body, primary, onClose }) {
-  const [shown, setShown] = useState(0)
-  const btn = useRef(null)
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches
+  const [shown, setShown] = useState(reduce ? amount : 0)
+  const btn = useRef(null)
 
   useEffect(() => {
     btn.current?.focus()
+    const esc = (e) => e.key === 'Escape' && onClose()
+    addEventListener('keydown', esc)
+    return () => removeEventListener('keydown', esc)
+  }, [onClose])
+
+  useEffect(() => {
     if (reduce || !amount) return setShown(amount)
     let raf
     const t0 = performance.now()
@@ -19,10 +25,8 @@ export default function Celebrate({ amount, title, body, primary, onClose }) {
       if (k < 1) raf = requestAnimationFrame(tick)
     }
     raf = requestAnimationFrame(tick)
-    const esc = (e) => e.key === 'Escape' && onClose()
-    addEventListener('keydown', esc)
-    return () => { cancelAnimationFrame(raf); removeEventListener('keydown', esc) }
-  }, [amount, reduce, onClose])
+    return () => cancelAnimationFrame(raf)
+  }, [amount, reduce])
 
   return (
     <div className="celebrate-backdrop" onClick={(e) => e.target === e.currentTarget && onClose()}>

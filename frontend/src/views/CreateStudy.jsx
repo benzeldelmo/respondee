@@ -3,10 +3,11 @@ import { useState } from 'react'
 import { api } from '../api'
 import { useApp } from '../app-context'
 import { FIELDS as CATEGORIES } from '../data/fields'
+import { LEVELS, SENSITIVE, SENSITIVE_LABEL, TRAITS } from '../data/profile'
 import StudyPost from '../components/StudyPost'
 import { go } from '../router'
 
-const EMPTY_CRIT = { courses: [], year_levels: [], age_min: null, age_max: null, sex: [] }
+const EMPTY_CRIT = { courses: [], year_levels: [], age_min: null, age_max: null, sex: [], programs: [], levels: [], traits_any: [], employed: null, languages_any: [], public_only: null, sensitive: {} }
 const NEW_Q = { mc: { type: 'mc', text: '', options: ['', ''] }, likert: { type: 'likert', text: '' }, text: { type: 'text', text: '' } }
 const Q_LABEL = { mc: 'Multiple choice', likert: 'Likert 1–5', text: 'Short answer' }
 
@@ -32,7 +33,7 @@ export default function CreateStudy() {
   async function interpret() {
     setAiState({ busy: true, error: '', done: false })
     try {
-      setCrit(await api('/eligibility/parse', { method: 'POST', body: { text: f.eligibility_text } }))
+      setCrit({ ...EMPTY_CRIT, ...(await api('/eligibility/parse', { method: 'POST', body: { text: f.eligibility_text } })) })
       setAiState({ busy: false, error: '', done: true })
     } catch (e) {
       setAiState({ busy: false, error: e.message, done: false })
@@ -125,6 +126,50 @@ export default function CreateStudy() {
               ))}
             </div>
           </fieldset>
+          <details className="crit-more">
+            <summary>More criteria (optional)</summary>
+            <div className="chip-group" style={{ gap: 16, marginTop: 12 }}>
+              <fieldset className="field" style={{ border: 0, padding: 0 }}>
+                <legend className="label" style={{ marginBottom: 6 }}>Level</legend>
+                <div className="chips">{LEVELS.map((l) => <button type="button" key={l} className="toggle-chip" aria-pressed={crit.levels.includes(l)} onClick={() => toggleIn('levels', l)}>{l}</button>)}</div>
+              </fieldset>
+              <fieldset className="field" style={{ border: 0, padding: 0 }}>
+                <legend className="label" style={{ marginBottom: 6 }}>Fields of study <span className="hint">(none = any)</span></legend>
+                <div className="chips">{CATEGORIES.map((c) => <button type="button" key={c} className="toggle-chip" aria-pressed={crit.programs.includes(c)} onClick={() => toggleIn('programs', c)}>{c}</button>)}</div>
+              </fieldset>
+              <fieldset className="field" style={{ border: 0, padding: 0 }}>
+                <legend className="label" style={{ marginBottom: 6 }}>Which describe them? <span className="hint">(any of these)</span></legend>
+                <div className="chips">{TRAITS.map((t) => <button type="button" key={t} className="toggle-chip" aria-pressed={crit.traits_any.includes(t)} onClick={() => toggleIn('traits_any', t)}>{t}</button>)}</div>
+              </fieldset>
+              <fieldset className="field" style={{ border: 0, padding: 0 }}>
+                <legend className="label" style={{ marginBottom: 6 }}>Currently employed</legend>
+                <div className="chips">{[[null, 'Any'], [true, 'Yes'], [false, 'No']].map(([v, l]) => <button type="button" key={l} className="toggle-chip" aria-pressed={crit.employed === v} onClick={() => setCrit({ ...crit, employed: v })}>{l}</button>)}</div>
+              </fieldset>
+              <label className="check">
+                <input type="checkbox" checked={!!crit.public_only} onChange={(e) => setCrit({ ...crit, public_only: e.target.checked || null })} />
+                <span>Public universities only</span>
+              </label>
+              <fieldset className="field" style={{ border: 0, padding: 0 }}>
+                <legend className="label" style={{ marginBottom: 6 }}>Also require (asked privately)</legend>
+                <p className="hint" style={{ marginBottom: 8 }}>Students are asked only when they open your study, and you only see whether they qualify.</p>
+                {Object.keys(SENSITIVE).map((k) => {
+                  const on = crit.sensitive[k] || []
+                  const toggle = (v) => {
+                    const next = on.includes(v) ? on.filter((x) => x !== v) : [...on, v]
+                    const sens = { ...crit.sensitive, [k]: next }
+                    if (!next.length) delete sens[k]
+                    setCrit({ ...crit, sensitive: sens })
+                  }
+                  return (
+                    <div key={k} style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', marginBottom: 8 }}>
+                      <span style={{ minWidth: 190, fontSize: 14 }}>{SENSITIVE_LABEL[k]}</span>
+                      {SENSITIVE[k].options.map((v) => <button type="button" key={v} className="toggle-chip" aria-pressed={on.includes(v)} onClick={() => toggle(v)}>{v}</button>)}
+                    </div>
+                  )
+                })}
+              </fieldset>
+            </div>
+          </details>
         </div>
 
         <div className="section">
