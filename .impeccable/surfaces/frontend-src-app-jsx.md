@@ -21,7 +21,7 @@ OWN-WORLD: White ground, near-black ink #0F0D14, hairline dividers #EBE9F0, one 
 
 STORY: A student sees studies they qualify for, sees exactly what they earn and how many slots remain, answers, and watches the tokens land. As a researcher they publish the same kind of post and read results with the AI interpretation kept apart from the numbers.
 
-FIRST VIEWPORT: Desktop: nav rail on the left (Home, Explore, My Research, Activity, Wallet, Profile, New study button), a 640px timeline in the center with For you / Trending / Latest tabs, a right rail with the yellow token balance and categories. Phone: the timeline fills the width, a bottom tab bar holds Home, Explore, Create, Activity, Profile, and the token balance sits in the top bar. Participate is the dark pill inside each study card.
+FIRST VIEWPORT: Desktop: nav rail on the left (Home, Explore, My Research, Wallet, New study button, profile block at the foot), a 640px timeline in the center with For you / Trending / Latest tabs, a right rail with the yellow token balance and categories. Phone: the timeline fills the width, a bottom tab bar holds Home, Explore, Create, Research, Wallet, and the token balance and avatar (to Profile) sit in the top bar. Activity was dropped: the demo has no activity feed, and token history lives in Wallet. Participate is the dark pill inside each study card.
 
 FORM: Post + study card, grounded candidate from the safer re-roll (user steer: like Threads, Instagram, X). seed:ed4869b265da6213. Signature move: the study card's slot meter, which fills and updates in place as responses arrive, next to the yellow reward chip.
 
