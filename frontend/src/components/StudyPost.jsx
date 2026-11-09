@@ -11,7 +11,7 @@ export function eligibilityLine(c = {}) {
   if (c.courses?.length) parts.push(c.courses.join(', '))
   if (c.age_min != null || c.age_max != null) parts.push(`ages ${c.age_min ?? '?'}–${c.age_max ?? '?'}`)
   if (c.sex?.length === 1) parts.push(c.sex[0] === 'F' ? 'female' : 'male')
-  return parts.length ? parts.join(' · ') : 'Any BatStateU student'
+  return parts.length ? parts.join(' · ') : 'any BatStateU student'
 }
 
 function ordinal(n) {

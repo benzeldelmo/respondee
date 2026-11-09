@@ -48,7 +48,7 @@ Restart the backend first for clean numbers. Record at laptop size (1440 wide) a
 2. **Sign up** as a new student (e.g. `lara@g.batstate-u.edu.ph`). Show the domain check by trying a gmail address first.
 3. **Profile:** BS Information Technology, year 3, age 20, interests Technology. Toast: +5 tokens (balance 20).
 4. **Feed:** studies you qualify for, each a post with a slot meter and a yellow reward chip. Heart one, open Share.
-5. **Answer** "Social media use and study habits": tick consent, Start, answer at a normal pace (over about 35 seconds), Submit. Balance goes to 22.
+5. **Answer** "Social media use and study habits": tick consent, Start, answer at a normal pace (take at least 45 seconds; faster gets flagged), Submit. Balance goes to 22.
 6. **Quality flag:** answer a second study instantly with the same rating on every Likert question. It says the reward is pending review.
 7. **Switch to the researcher:** avatar → Sign out → "Use demo researcher account".
 8. **Create study:** write "3rd-year IT students aged 19–22", press Interpret with AI (needs the Gemini key), show the criteria, set budget, Publish. Wallet shows the hold.

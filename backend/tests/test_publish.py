@@ -115,3 +115,12 @@ def test_publish_mc_needs_two_options(client):
     u = signup(client)
     q = [{"type": "mc", "text": "Pick", "options": ["Only"]}]
     assert client.post("/api/studies", json=study_body(questions=q), headers=h(u)).status_code in (400, 422)
+
+
+def test_publish_drops_blank_courses(client):
+    u = signup(client, "Res")
+    body = study_body(criteria={**ANY, "courses": ["", "  "]})
+    s = client.post("/api/studies", json=body, headers=h(u)).json()
+    assert s["criteria"]["courses"] == []
+    me = signup(client, "Me")
+    assert [x["id"] for x in client.get("/api/feed", headers=h(me)).json()] == [s["id"]]

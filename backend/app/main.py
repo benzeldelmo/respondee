@@ -155,7 +155,8 @@ def create_app(seed: bool = True) -> FastAPI:
             category=body.category, deadline=body.deadline,
             required_respondents=body.required_respondents, budget=body.budget,
             reward=body.budget // body.required_respondents, held=body.budget,
-            eligibility_text=body.eligibility_text, criteria=body.criteria.model_dump(),
+            eligibility_text=body.eligibility_text,
+            criteria={**body.criteria.model_dump(), "courses": [c.strip() for c in body.criteria.courses if c.strip()]},
             questions=[Question(id=f"q{i}", type=q.type, text=q.text.strip(),
                                 options=[o.strip() for o in q.options if o.strip()] if q.type == "mc" else [])
                        for i, q in enumerate(body.questions, 1)],

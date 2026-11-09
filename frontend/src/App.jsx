@@ -44,7 +44,7 @@ export default function App() {
   const setUser = useCallback((u) => {
     localStorage.setItem('userId', u.id)
     if (u.email) setMe(u)
-    else refreshMe()
+    else return refreshMe()
   }, [refreshMe])
 
   const signOut = useCallback(() => {

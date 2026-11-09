@@ -25,8 +25,8 @@ export default function SignUp() {
     }
   }
 
-  function useDemo() {
-    setUser({ id: 'demo-researcher' })
+  async function useDemo() {
+    await setUser({ id: 'demo-researcher' })
     go('/')
   }
 
