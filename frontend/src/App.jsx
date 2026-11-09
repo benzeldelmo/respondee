@@ -79,7 +79,7 @@ export default function App() {
   else if (route.name === 'welcome' || (!me && route.name === 'feed')) page = <Landing section={route.query?.s} />
   else if (!me || route.name === 'signup') page = <SignUp />
   else if (!me.profile) page = <Onboarding />
-  else if (route.name === 'onboarding' && route.query?.step === '2') page = <Onboarding step={2} />
+  else if (route.name === 'onboarding') page = <Onboarding step={2} />
   else page = <Shell route={route}>{screen(route)}</Shell>
 
   return (
@@ -108,7 +108,6 @@ function screen(route) {
     case 'results':
       return <Results id={route.id} />
     case 'profile':
-    case 'onboarding':
       return <Profile />
     default:
       return <div className="empty">Coming soon</div>

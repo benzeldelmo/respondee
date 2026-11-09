@@ -106,3 +106,24 @@ def test_parse_accepts_new_keys(monkeypatch):
     monkeypatch.setattr(ai, "_client", lambda: _Stub('{"levels": ["Undergraduate"], "traits_any": ["Working student", "Wizard"], "employed": true}'))
     out = ai.parse_eligibility("working undergrads")
     assert out["levels"] == ["Undergraduate"] and out["traits_any"] == ["Working student"] and out["employed"] is True
+
+
+def test_study_detail_has_eligibility(client):
+    res = signup(client, "Res")
+    s = make_study(client, res["id"], criteria={**ANY, "traits_any": ["Working student"]})
+    me = signup(client, "Me")
+    body = client.get(f"/api/studies/{s.id}", headers=h(me)).json()
+    assert body["eligibility"] == {"status": "maybe", "missing": ["more"]}
+    other = signup(client, "O", more=True)
+    assert client.get(f"/api/studies/{s.id}", headers=h(other)).json()["eligibility"]["status"] == "no"
+
+
+def test_results_hide_respondent_ids(client):
+    res = signup(client, "Res")
+    s = make_study(client, res["id"])
+    me = signup(client, "Me")
+    client.app.state.store.starts[(s.id, me["id"])] = 0
+    client.post(f"/api/studies/{s.id}/responses", json={"answers": {"q1": "Yes", "q2": 4, "q3": 2}}, headers=h(me))
+    body = client.get(f"/api/studies/{s.id}/results", headers=h(res)).json()
+    assert body["responses"] and "user_id" not in body["responses"][0]
+    assert me["id"] not in json.dumps(body)

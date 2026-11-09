@@ -148,17 +148,26 @@ export function EmploymentForm({ profile, onSaved }) {
   const e0 = profile?.employment || {}
   const [f, setF] = useState({ type: e0.type || '', industry: e0.industry || '', support: e0.support || '' })
   const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
   const set = (k) => (v) => setF((s) => ({ ...s, [k]: v }))
   async function submit(e) {
     e.preventDefault()
     setBusy(true)
-    try { onSaved(await api('/me/profile/extra', { method: 'PUT', body: { employment: f } })) } finally { setBusy(false) }
+    setError('')
+    try {
+      onSaved(await api('/me/profile/extra', { method: 'PUT', body: { employment: f } }))
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setBusy(false)
+    }
   }
   return (
     <form className="chip-group" onSubmit={submit} style={{ gap: 18 }}>
       <Chips legend="What kind of work do you do?" options={EMPLOYMENT.type} value={f.type} onChange={set('type')} />
       <Chips legend="Industry" options={EMPLOYMENT.industry} value={f.industry} onChange={set('industry')} />
       <Chips legend="Main source of financial support" options={EMPLOYMENT.support} value={f.support} onChange={set('support')} />
+      {error && <p className="error" role="alert">{error}</p>}
       <button className="btn btn-brand" style={{ alignSelf: 'flex-start' }} disabled={busy || !f.type || !f.industry || !f.support} aria-busy={busy}>Save</button>
     </form>
   )
@@ -188,7 +197,7 @@ export function PrivateQuestion({ field, study, onSaved }) {
       <Chips legend={q.question} options={[...q.options, ['prefer_not', 'Prefer not to say']]} value={value} onChange={setValue} />
       <label className="check">
         <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
-        <span>I agree to share this answer to check if I qualify for “{study.title}”. Researchers only see whether I qualify, never my answer.</span>
+        <span>I agree to share this answer to check if I qualify for “{study.title}” and other studies that ask the same question. Researchers only see whether I qualify, never my answer.</span>
       </label>
       {error && <p className="error" role="alert">{error}</p>}
       <button className="btn btn-brand" style={{ alignSelf: 'flex-start' }} disabled={busy || !value || !consent} aria-busy={busy}>Save answer</button>

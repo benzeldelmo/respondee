@@ -270,7 +270,9 @@ def create_app(seed: bool = True) -> FastAPI:
 
     @app.get("/api/studies/{study_id}")
     def study_detail(study_id: str, user: User = Depends(current_user)):
-        return matching.study_out(store, visible_study(study_id, user), user.id)
+        study = visible_study(study_id, user)
+        status, missing = matching.match(user, study.criteria)
+        return {**matching.study_out(store, study, user.id), "eligibility": {"status": status, "missing": missing}}
 
     @app.post("/api/eligibility/parse")
     def parse_eligibility(body: TextIn, user: User = Depends(current_user)):
@@ -368,7 +370,7 @@ def create_app(seed: bool = True) -> FastAPI:
         return {
             "study": matching.study_out(store, study, user.id),
             "stats": analysis.compute_stats(study, rs),
-            "responses": [{"id": r.id, "user_id": r.user_id, "status": r.status, "flags": r.flags,
+            "responses": [{"id": r.id, "status": r.status, "flags": r.flags,
                            "duration_seconds": r.duration_seconds, "sample": r.sample} for r in rs],
             "has_sample": any(r.sample for r in rs),
         }

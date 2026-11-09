@@ -34,7 +34,7 @@ export default function Onboarding({ step = 1 }) {
               profile={me.profile}
               submitLabel="Continue"
               hint="Answer all five to continue."
-              onSaved={(u) => { setUser(u); go('/onboarding?step=2') }}
+              onSaved={(u) => setUser(u)}
             />
           </>
         ) : (

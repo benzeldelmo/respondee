@@ -31,6 +31,8 @@ Settings in `backend/.env`:
 | `RESPONDEE_OPEN_SCHOOLS` | Email domains allowed to sign up, comma-separated. Default `batstate-u.edu.ph`. |
 | `RESPONDEE_DEV_AUTH` | `1` keeps demo sign-in (email form, demo researcher) on even when Google is configured. |
 
+> **Never deploy publicly in demo mode.** Without `GOOGLE_CLIENT_ID` (or with `RESPONDEE_DEV_AUTH=1`), anyone can sign in as any email or act as any user id. Set `GOOGLE_CLIENT_ID` and leave `RESPONDEE_DEV_AUTH` unset before putting it online.
+
 **Frontend** (terminal 2):
 
 ```bash
@@ -61,7 +63,7 @@ Restart the backend first for clean numbers. Record at laptop size (1440 wide) a
 4. **Step 2:** press "Skip for now". The welcome card counts up to 20 tokens.
 5. **May fit you:** the feed shows "1 more study may fit you". Answer → pick Working student → Save, then the work question → Save. "Working students and academic load" appears in the feed.
 6. **Answer** "Social media use and study habits": consent, Start, answer at a normal pace (at least 45 seconds; faster gets flagged), Submit. The thank-you card counts up +2 while coins fall.
-7. **Share:** on any post press Share. Show the QR code, Copy link. Open the link in a private window: "<Name> invited you to answer their study" with "Sign up to answer and earn +N tokens". Scan the QR with a phone on the same network or after deployment.
+7. **Share:** on any post press Share. Show the QR code, Copy link. Open the link in a private window: "<Name> invited you to answer their study" with "Sign up to answer and earn +N tokens". Scan the QR with a phone only after deployment (with `VITE_PUBLIC_URL` set); locally the code points at `localhost`, which a phone can't open. To scan on the same Wi-Fi instead, run `npm run dev -- --host` and set `VITE_PUBLIC_URL=http://<your-laptop-IP>:5173`.
 8. **Switch to the researcher:** avatar → Sign out → "Use demo researcher account".
 9. **Create study:** write "3rd-year working IT students aged 19–22", press Interpret with AI (needs the Gemini key), open "More criteria", Publish. Wallet shows the hold.
 10. **Results:** My Research → View results on the seeded study. Bars, weighted means, the "Needs review" flags, Approve one. Generate AI insights → confirm 3 tokens → the labeled AI interpretation.

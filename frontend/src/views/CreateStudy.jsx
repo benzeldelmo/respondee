@@ -151,7 +151,7 @@ export default function CreateStudy() {
               </label>
               <fieldset className="field" style={{ border: 0, padding: 0 }}>
                 <legend className="label" style={{ marginBottom: 6 }}>Also require (asked privately)</legend>
-                <p className="hint" style={{ marginBottom: 8 }}>Students are asked only when they open your study, and you only see whether they qualify.</p>
+                <p className="hint" style={{ marginBottom: 8 }}>Students answer these privately before they can take your study. You only see whether they qualify.</p>
                 {Object.keys(SENSITIVE).map((k) => {
                   const on = crit.sensitive[k] || []
                   const toggle = (v) => {

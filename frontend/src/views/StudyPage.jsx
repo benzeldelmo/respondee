@@ -3,10 +3,11 @@ import { useEffect, useState } from 'react'
 import { api } from '../api'
 import { useApp } from '../app-context'
 import Comments from '../components/Comments'
+import { EmploymentForm, PrivateQuestion, Step2Form } from '../components/ProfileForms'
 import StudyPost from '../components/StudyPost'
 
 export default function StudyPage({ id }) {
-  const { me, refreshMe, celebrate } = useApp()
+  const { me, refreshMe, celebrate, setUser } = useApp()
   const [study, setStudy] = useState(null)
   const [error, setError] = useState('')
   const [stage, setStage] = useState('intro') // intro | answering | done
@@ -21,6 +22,11 @@ export default function StudyPage({ id }) {
     setStage('intro')
     api(`/studies/${id}`).then(setStudy).catch((e) => setError(e.message))
   }, [id])
+
+  async function answeredMissing(u) {
+    setUser(u)
+    setStudy(await api(`/studies/${id}`))
+  }
 
   async function start() {
     setBusy(true)
@@ -95,6 +101,20 @@ export default function StudyPage({ id }) {
           <section className="section">
             {study.post.you_answered ? (
               <p className="notice good"><CheckCircle2 size={16} style={{ display: 'inline', verticalAlign: -3 }} aria-hidden="true" /> You already answered this study. Thank you!</p>
+            ) : study.eligibility?.status === 'no' ? (
+              <p className="notice warn">This study is looking for students with a different profile, so you can't answer it. Find studies that fit you in your feed.</p>
+            ) : study.eligibility?.status === 'maybe' ? (
+              <>
+                <h2>A few questions first</h2>
+                <p className="muted">This study needs a bit more about you to check that you qualify.</p>
+                {study.eligibility.missing.map((g) => (
+                  <div key={g} className="panel">
+                    {g === 'more' && <Step2Form profile={me.profile} only={['traits', 'languages']} submitLabel="Save" onSaved={answeredMissing} />}
+                    {g === 'employment' && <EmploymentForm profile={me.profile} onSaved={answeredMissing} />}
+                    {g.startsWith('private:') && <PrivateQuestion field={g.slice(8)} study={study} onSaved={answeredMissing} />}
+                  </div>
+                ))}
+              </>
             ) : closed ? (
               <p className="notice warn">This study is no longer taking responses.</p>
             ) : (
