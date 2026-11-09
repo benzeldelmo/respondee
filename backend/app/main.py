@@ -1,11 +1,13 @@
+import time
 from dataclasses import asdict
+from typing import Literal
 
 from dotenv import load_dotenv
 from fastapi import Depends, FastAPI, HTTPException, Request
 from pydantic import BaseModel, Field
 
-from . import matching, tokens
-from .store import Store, User
+from . import ai, matching, tokens
+from .store import Question, Store, Study, User
 
 load_dotenv()
 
@@ -23,6 +25,40 @@ class ProfileIn(BaseModel):
     age: int = Field(ge=15, le=80)
     sex: str
     interests: list[str] = []
+
+
+class TextIn(BaseModel):
+    text: str = Field(min_length=1, max_length=1000)
+
+
+class QuestionIn(BaseModel):
+    type: Literal["mc", "likert", "text"]
+    text: str = Field(min_length=1, max_length=300)
+    options: list[str] = []
+
+
+class CriteriaIn(BaseModel):
+    courses: list[str] = []
+    year_levels: list[int] = []
+    age_min: int | None = None
+    age_max: int | None = None
+    sex: list[str] = []
+
+
+class StudyIn(BaseModel):
+    title: str = Field(min_length=1, max_length=150)
+    abstract: str = Field(min_length=1, max_length=3000)
+    category: str = Field(min_length=1)
+    deadline: str
+    required_respondents: int = Field(ge=1, le=1000)
+    budget: int = Field(ge=1)
+    eligibility_text: str = ""
+    criteria: CriteriaIn = CriteriaIn()
+    caption: str = Field(default="", max_length=500)
+    questions: list[QuestionIn] = Field(min_length=1, max_length=50)
+
+
+AI_DOWN = "AI service unavailable, enter criteria manually"
 
 
 def user_out(u: User) -> dict:
@@ -85,6 +121,45 @@ def create_app(seed: bool = True) -> FastAPI:
     @app.get("/api/studies/{study_id}")
     def study_detail(study_id: str, user: User = Depends(current_user)):
         return matching.study_out(store, get_study(study_id), user.id)
+
+    @app.post("/api/eligibility/parse")
+    def parse_eligibility(body: TextIn, user: User = Depends(current_user)):
+        try:
+            return ai.parse_eligibility(body.text)
+        except ai.AIError:
+            raise HTTPException(502, AI_DOWN)
+
+    @app.post("/api/studies")
+    def publish(body: StudyIn, user: User = Depends(current_user)):
+        if body.budget < 2 * body.required_respondents:
+            raise HTTPException(400, f"Budget must be at least {2 * body.required_respondents} tokens (2 per respondent)")
+        for q in body.questions:
+            opts = [o.strip() for o in q.options if o.strip()]
+            if q.type == "mc" and len(opts) < 2:
+                raise HTTPException(422, f"'{q.text}' needs at least 2 options")
+        try:
+            tokens.debit(store, user.id, body.budget, "hold", f"Held for study: {body.title}")
+        except tokens.InsufficientTokens as e:
+            raise HTTPException(400, str(e))
+        study = Study(
+            id=store.new_id("s"), owner_id=user.id, title=body.title.strip(), abstract=body.abstract.strip(),
+            category=body.category, deadline=body.deadline,
+            required_respondents=body.required_respondents, budget=body.budget,
+            reward=body.budget // body.required_respondents, held=body.budget,
+            eligibility_text=body.eligibility_text, criteria=body.criteria.model_dump(),
+            questions=[Question(id=f"q{i}", type=q.type, text=q.text.strip(),
+                                options=[o.strip() for o in q.options if o.strip()] if q.type == "mc" else [])
+                       for i, q in enumerate(body.questions, 1)],
+            caption=body.caption.strip(), created_at=time.time(),
+        )
+        store.studies[study.id] = study
+        return matching.study_out(store, study, user.id)
+
+    @app.get("/api/my-studies")
+    def my_studies(user: User = Depends(current_user)):
+        own = sorted((s for s in store.studies.values() if s.owner_id == user.id), key=lambda s: -s.created_at)
+        return [{**matching.study_out(store, s, user.id, questions=False),
+                 "response_count": matching.answered_count(store, s.id)} for s in own]
 
     app.state.current_user = current_user
     return app
