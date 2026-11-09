@@ -1,0 +1,75 @@
+import { useCallback, useEffect, useState } from 'react'
+import { api } from './api'
+import { AppCtx } from './app-context'
+import Shell from './components/Shell'
+import { go, useRoute } from './router'
+import Onboarding from './views/Onboarding'
+import SignUp from './views/SignUp'
+
+const PUBLIC = ['signup', 'welcome']
+
+export default function App() {
+  const route = useRoute()
+  const [me, setMe] = useState(null)
+  const [loading, setLoading] = useState(!!localStorage.getItem('userId'))
+  const [toastMsg, setToastMsg] = useState('')
+
+  const refreshMe = useCallback(async () => {
+    if (!localStorage.getItem('userId')) return setMe(null)
+    try {
+      setMe(await api('/me'))
+    } catch (err) {
+      if (err.status === 401) {
+        localStorage.removeItem('userId')
+        setMe(null)
+      }
+    } finally {
+      setLoading(false)
+    }
+  }, [])
+
+  useEffect(() => { refreshMe() }, [refreshMe])
+
+  const toast = useCallback((msg) => {
+    setToastMsg(msg)
+    clearTimeout(window.__toastT)
+    window.__toastT = setTimeout(() => setToastMsg(''), 2800)
+  }, [])
+
+  const setUser = useCallback((u) => {
+    localStorage.setItem('userId', u.id)
+    if (u.email) setMe(u)
+    else refreshMe()
+  }, [refreshMe])
+
+  const signOut = useCallback(() => {
+    localStorage.removeItem('userId')
+    setMe(null)
+    go('/signup')
+  }, [])
+
+  const ctx = { me, setUser, refreshMe, toast, signOut }
+
+  let page
+  if (loading) page = null
+  else if (!me && !PUBLIC.includes(route.name)) page = <SignUp />
+  else if (route.name === 'signup') page = <SignUp />
+  else if (me && !me.profile && route.name !== 'welcome') page = <Onboarding />
+  else page = <Shell route={route}>{screen(route)}</Shell>
+
+  return (
+    <AppCtx.Provider value={ctx}>
+      {page}
+      {toastMsg && <div className="toast" role="status">{toastMsg}</div>}
+    </AppCtx.Provider>
+  )
+}
+
+function screen(route) {
+  switch (route.name) {
+    case 'profile':
+      return <Onboarding edit />
+    default:
+      return <div className="empty">Coming soon</div>
+  }
+}
