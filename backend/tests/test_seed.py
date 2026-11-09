@@ -65,3 +65,11 @@ def test_seeded_authors_have_program():
     client = seeded()
     me = signup(client, "Newbie")
     assert all(s["post"]["author"]["program"] for s in client.get("/api/feed", headers=h(me)).json())
+
+
+def test_seed_has_maybe_study():
+    client = seeded()
+    me = signup(client, "Skipper")  # step 1 only
+    body = client.get("/api/me/may-qualify", headers=h(me)).json()
+    assert body["count"] >= 1 and "more" in body["groups"]
+    assert any(s["title"] == "Working students and academic load" for s in body["studies"])

@@ -6,7 +6,9 @@ from . import tokens
 from .communities import community_of
 from .store import Comment, Question, Response, Store, Study, User
 
-ANY = {"courses": [], "year_levels": [], "age_min": None, "age_max": None, "sex": []}
+ANY = {"courses": [], "year_levels": [], "age_min": None, "age_max": None, "sex": [],
+       "programs": [], "levels": [], "traits_any": [], "employed": None, "languages_any": [],
+       "public_only": None, "sensitive": {}}
 COURSES = ["BS Information Technology", "BS Computer Science", "BS Nursing", "BS Education", "BS Business Administration"]
 FIRST = ["Aira", "Bea", "Carlo", "Dani", "Enzo", "Faye", "Gab", "Hans", "Ina", "Jem", "Kyla", "Luis", "Mae",
          "Nico", "Oli", "Pia", "Quin", "Rafa", "Sam", "Tin", "Uly", "Vince", "Wen", "Xian", "Yna", "Zed",
@@ -102,7 +104,7 @@ def seed(store: Store) -> None:
         _person(store, "owner-paolo", "Paolo Santos", "BS Computer Science", 4, 21, "M", ["Information Technology"]),
     ]
     for o in owners:
-        tokens.credit(store, o.id, 100, "welcome", "Demo account")
+        tokens.credit(store, o.id, 200, "welcome", "Demo account")
 
     main = _study(store, demo, now, 2,
         title="Social media use and study habits of IT students",
@@ -131,6 +133,14 @@ def seed(store: Store) -> None:
              ["Straight-lining: all Likert answers identical"])
 
     others = [
+        (owners[2], 3, dict(title="Working students and academic load", category="Business and Management",
+            abstract="How working students balance paid work with their class load, and what helps them keep up.",
+            caption="Working while studying? I'd love to hear how you manage. 3 minutes, anonymous.",
+            deadline="2026-12-08", required_respondents=20, budget=60,
+            criteria_extra={"traits_any": ["Working student"], "employed": True},
+            questions=[Question("q1", "mc", "How many hours do you work in a typical week?", ["Under 10", "10 to 20", "21 to 30", "Over 30"]),
+                       Question("q2", "likert", "My job makes it hard to finish school requirements on time."),
+                       Question("q3", "likert", "My employer is flexible with my class schedule.")])),
         (owners[0], 5, dict(title="Sleep quality during exam week", category="Health Sciences",
             abstract="How well do BatStateU students sleep during exam week, and how stressed do they feel?",
             caption="How did you sleep during finals? Anonymous, 5 minutes.", deadline="2026-11-25",
@@ -164,7 +174,9 @@ def seed(store: Store) -> None:
     ]
     studies = [main]
     for owner, hours, kw in others:
-        s = _study(store, owner, now, hours, eligibility_text="Any BatStateU student", criteria=dict(ANY), **kw)
+        extra = kw.pop("criteria_extra", {})
+        s = _study(store, owner, now, hours, eligibility_text="Any student" if not extra else "Working students",
+                   criteria={**ANY, **extra}, **kw)
         for u in rng.sample(crowd, rng.randint(3, 8)):
             _respond(store, rng, s, u)
         studies.append(s)
