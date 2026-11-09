@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { api } from '../api'
 import { useApp } from '../app-context'
-import { go } from '../router'
+import { go, takeNext } from '../router'
 
 const GSI_SRC = 'https://accounts.google.com/gsi/client'
 
@@ -33,7 +33,7 @@ export default function SignUp() {
   function signedIn(u) {
     setUser(u)
     if (u.profile) {
-      go('/')
+      go(takeNext() || '/')
       toast(`Welcome back, ${u.name.split(' ')[0]}`)
     } else go('/onboarding')
   }

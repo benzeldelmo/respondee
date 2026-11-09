@@ -2,8 +2,9 @@ import { Heart, MessageCircle, Share } from 'lucide-react'
 import { useState } from 'react'
 import { api, timeAgo } from '../api'
 import { useApp } from '../app-context'
-import { go, studyLink } from '../router'
+import { go } from '../router'
 import Avatar from './Avatar'
+import SharePanel from './SharePanel'
 
 export function eligibilityLine(c = {}) {
   const parts = []
@@ -11,7 +12,7 @@ export function eligibilityLine(c = {}) {
   if (c.courses?.length) parts.push(c.courses.join(', '))
   if (c.age_min != null || c.age_max != null) parts.push(`ages ${c.age_min ?? '?'}–${c.age_max ?? '?'}`)
   if (c.sex?.length === 1) parts.push(c.sex[0] === 'F' ? 'female' : 'male')
-  return parts.length ? parts.join(' · ') : 'any BatStateU student'
+  return parts.length ? parts.join(' · ') : 'any student'
 }
 
 function ordinal(n) {
@@ -22,10 +23,11 @@ export function deadlineLabel(d) {
   return new Date(d + 'T00:00').toLocaleDateString('en-PH', { month: 'short', day: 'numeric' })
 }
 
-export default function StudyPost({ study, action, preview = false, onChange }) {
+export default function StudyPost({ study, action, preview = false, hideActions = false, onChange }) {
   const { toast } = useApp()
   const p = study.post
   const [heart, setHeart] = useState({ on: p.hearted, n: p.heart_count })
+  const [sharing, setSharing] = useState(false)
   const answered = Math.min(p.answered_count, study.required_respondents)
   const pct = study.required_respondents ? (answered / study.required_respondents) * 100 : 0
   const minutes = study.est_minutes ?? 1
@@ -43,19 +45,6 @@ export default function StudyPost({ study, action, preview = false, onChange }) 
       setHeart(heart)
       toast('Could not save your heart. Try again.')
     }
-  }
-
-  async function share() {
-    if (preview) return
-    const url = studyLink(study.id)
-    try {
-      // share sheet on phones; desktop gets a copied link
-      if (navigator.share && matchMedia('(pointer: coarse)').matches) await navigator.share({ title: study.title, url })
-      else {
-        await navigator.clipboard.writeText(url)
-        toast('Link copied')
-      }
-    } catch { /* share sheet dismissed */ }
   }
 
   return (
@@ -87,17 +76,18 @@ export default function StudyPost({ study, action, preview = false, onChange }) 
             {action}
           </div>
         </div>
-        <div className="actions">
+        {!hideActions && <div className="actions">
           <button className={`icon-btn ${heart.on ? 'on' : ''}`} onClick={toggleHeart} aria-pressed={heart.on} aria-label={`Heart, ${heart.n}`}>
             <Heart size={20} aria-hidden="true" /> <span className="num">{heart.n}</span>
           </button>
           <a className="icon-btn" href={preview ? undefined : `#/study/${study.id}`} aria-label={`Comments, ${p.comment_count}`}>
             <MessageCircle size={20} aria-hidden="true" /> <span className="num">{p.comment_count}</span>
           </a>
-          <button className="icon-btn" onClick={share} aria-label="Share">
+          <button className={`icon-btn ${sharing ? 'is-open' : ''}`} onClick={() => !preview && setSharing(!sharing)} aria-expanded={sharing} aria-label="Share">
             <Share size={20} aria-hidden="true" /> Share
           </button>
-        </div>
+        </div>}
+        {sharing && study.invite_token && <SharePanel study={study} />}
       </div>
     </article>
   )

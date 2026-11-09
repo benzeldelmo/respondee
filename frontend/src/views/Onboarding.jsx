@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { api } from '../api'
 import { useApp } from '../app-context'
 import { FIELDS as CATEGORIES } from '../data/fields'
-import { go } from '../router'
+import { go, takeNext } from '../router'
 
 const COURSES = ['BS Information Technology', 'BS Computer Science', 'BS Nursing', 'BS Education', 'BS Business Administration', 'BS Psychology', 'BS Civil Engineering']
 
@@ -26,7 +26,7 @@ export default function Onboarding({ edit = false }) {
       const first = !me.profile
       const u = await api('/me/profile', { method: 'PUT', body: { ...form, year_level: +form.year_level, age: +form.age } })
       setUser(u)
-      go('/')
+      go(first ? takeNext() || '/' : '/')
       if (first) celebrate({
         amount: u.balance,
         title: `Welcome to Respondee, ${u.name.split(' ')[0]}!`,
