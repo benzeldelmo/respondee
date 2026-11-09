@@ -1,0 +1,17 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "ai-color-palette",
+        "value": "*",
+        "files": [
+          ".impeccable/mocks/decision/grounded-attachment.html"
+        ],
+        "createdAt": "2026-11-09T18:42:41.753Z",
+        "reason": "Purple is pinned by the product brief and user confirmed 'only purple, rounded' (2026-11-10); flat violet on white, no gradient"
+      }
+    ]
+  }
+}
