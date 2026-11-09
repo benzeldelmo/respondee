@@ -7,7 +7,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request
 from pydantic import BaseModel, Field
 
 from . import ai, analysis, auth, communities, matching, quality, tokens
-from .store import Comment, Question, Response, Store, Study, User
+from .store import Comment, ContactMessage, Question, Response, Store, Study, User
 
 load_dotenv()
 
@@ -16,6 +16,13 @@ load_dotenv()
 class SignupIn(BaseModel):
     email: str
     name: str = Field(min_length=1, max_length=80)
+
+
+class ContactIn(BaseModel):
+    name: str = Field(min_length=1, max_length=80)
+    email: str = Field(pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$", max_length=200)
+    topic: Literal["General", "Research help", "Report a problem", "Privacy request"]
+    message: str = Field(min_length=10, max_length=2000)
 
 
 class GoogleIn(BaseModel):
@@ -125,6 +132,32 @@ def create_app(seed: bool = True) -> FastAPI:
         if err:
             raise HTTPException(400, err)
         return start_session(find_or_create(email, str(claims.get("name", ""))))
+
+    @app.get("/api/public/invites/{token}")
+    def public_invite(token: str):
+        study = next((s for s in store.studies.values() if s.invite_token == token), None)
+        if not study:
+            raise HTTPException(404, "This invite link isn't valid.")
+        owner = store.users.get(study.owner_id)
+        answered = matching.answered_count(store, study.id)
+        return {
+            "id": study.id, "token": study.invite_token, "title": study.title, "abstract": study.abstract,
+            "category": study.category, "deadline": study.deadline, "reward": study.reward,
+            "required_respondents": study.required_respondents, "answered_count": answered,
+            "est_minutes": matching.study_out(store, study, "")["est_minutes"], "criteria": study.criteria,
+            "status": study.status, "full": answered >= study.required_respondents,
+            "community": study.community, "community_name": communities.school_info(study.community)["name"],
+            "author": {"name": owner.name if owner else "Unknown",
+                       "program": ((owner.profile or {}).get("program") or (owner.profile or {}).get("course", "")) if owner else ""},
+            "caption": study.caption,
+        }
+
+    @app.post("/api/contact")
+    def contact(body: ContactIn):
+        msg = ContactMessage(id=store.new_id("m"), name=body.name.strip(), email=body.email.strip(),
+                             topic=body.topic, message=body.message.strip(), created_at=time.time())
+        store.contacts[msg.id] = msg
+        return {"ok": True}
 
     @app.post("/api/auth/logout")
     def logout(request: Request, user: User = Depends(current_user)):

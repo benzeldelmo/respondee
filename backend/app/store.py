@@ -1,4 +1,5 @@
 import itertools
+import secrets
 from dataclasses import dataclass, field
 from typing import Literal
 
@@ -40,6 +41,7 @@ class Study:
     created_at: float = 0.0
     hearts: set[str] = field(default_factory=set)
     community: str = ""
+    invite_token: str = field(default_factory=lambda: secrets.token_urlsafe(9))
     status: Literal["open", "closed"] = "open"
 
 
@@ -65,6 +67,16 @@ class Comment:
 
 
 @dataclass
+class ContactMessage:
+    id: str
+    name: str
+    email: str
+    topic: str
+    message: str
+    created_at: float
+
+
+@dataclass
 class Txn:
     user_id: str
     amount: int  # signed
@@ -81,6 +93,7 @@ class Store:
         self.txns: list[Txn] = []
         self.starts: dict[tuple[str, str], float] = {}
         self.sessions: dict[str, str] = {}  # token -> user id
+        self.contacts: dict[str, ContactMessage] = {}
         self._ids = itertools.count(1)
 
     def new_id(self, prefix: str) -> str:
