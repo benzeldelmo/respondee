@@ -4,7 +4,7 @@ from dotenv import load_dotenv
 from fastapi import Depends, FastAPI, HTTPException, Request
 from pydantic import BaseModel, Field
 
-from . import tokens
+from . import matching, tokens
 from .store import Store, User
 
 load_dotenv()
@@ -67,6 +67,24 @@ def create_app(seed: bool = True) -> FastAPI:
     def wallet(user: User = Depends(current_user)):
         txns = [asdict(t) for t in store.txns if t.user_id == user.id]
         return {"balance": user.balance, "transactions": txns[::-1]}
+
+    def get_study(study_id: str):
+        study = store.studies.get(study_id)
+        if not study:
+            raise HTTPException(404, "Study not found")
+        return study
+
+    @app.get("/api/feed")
+    def feed(user: User = Depends(current_user)):
+        return [
+            {**matching.study_out(store, s, user.id, questions=False),
+             "match_score": matching.match_score(user.profile, s)}
+            for s in matching.rank_feed(store, user)
+        ]
+
+    @app.get("/api/studies/{study_id}")
+    def study_detail(study_id: str, user: User = Depends(current_user)):
+        return matching.study_out(store, get_study(study_id), user.id)
 
     app.state.current_user = current_user
     return app
