@@ -28,6 +28,7 @@ export default function App() {
       setMe(await api('/me'))
     } catch (err) {
       if (err.status === 401) {
+        localStorage.removeItem('session')
         localStorage.removeItem('userId')
         setMe(null)
       }
@@ -46,11 +47,15 @@ export default function App() {
 
   const setUser = useCallback((u) => {
     localStorage.setItem('userId', u.id)
+    if (u.token) localStorage.setItem('session', u.token)
+    else localStorage.removeItem('session')
     if (u.email) setMe(u)
     else return refreshMe()
   }, [refreshMe])
 
   const signOut = useCallback(() => {
+    if (localStorage.getItem('session')) api('/auth/logout', { method: 'POST' }).catch(() => {})
+    localStorage.removeItem('session')
     localStorage.removeItem('userId')
     setMe(null)
     go('/signup')

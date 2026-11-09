@@ -15,6 +15,13 @@ DEFAULT_PROFILE = {
 ANY = {"courses": [], "year_levels": [], "age_min": None, "age_max": None, "sex": []}
 
 
+@pytest.fixture(autouse=True)
+def _env(monkeypatch):
+    monkeypatch.setenv("RESPONDEE_DEV_AUTH", "1")
+    monkeypatch.delenv("GOOGLE_CLIENT_ID", raising=False)
+    monkeypatch.delenv("RESPONDEE_OPEN_SCHOOLS", raising=False)
+
+
 @pytest.fixture
 def client():
     return TestClient(create_app(seed=False))

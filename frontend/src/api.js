@@ -1,7 +1,9 @@
 export async function api(path, { method = 'GET', body } = {}) {
   const headers = { 'Content-Type': 'application/json' }
+  const session = localStorage.getItem('session')
   const uid = localStorage.getItem('userId')
-  if (uid) headers['X-User-Id'] = uid
+  if (session) headers.Authorization = `Bearer ${session}`
+  else if (uid) headers['X-User-Id'] = uid
   const res = await fetch(`/api${path}`, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) })
   const data = await res.json().catch(() => ({}))
   if (!res.ok) {

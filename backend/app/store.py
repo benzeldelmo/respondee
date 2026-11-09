@@ -80,6 +80,7 @@ class Store:
         self.comments: dict[str, Comment] = {}
         self.txns: list[Txn] = []
         self.starts: dict[tuple[str, str], float] = {}
+        self.sessions: dict[str, str] = {}  # token -> user id
         self._ids = itertools.count(1)
 
     def new_id(self, prefix: str) -> str:

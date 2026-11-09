@@ -6,7 +6,7 @@ from dotenv import load_dotenv
 from fastapi import Depends, FastAPI, HTTPException, Request
 from pydantic import BaseModel, Field
 
-from . import ai, analysis, communities, matching, quality, tokens
+from . import ai, analysis, auth, communities, matching, quality, tokens
 from .store import Comment, Question, Response, Store, Study, User
 
 load_dotenv()
@@ -16,6 +16,10 @@ load_dotenv()
 class SignupIn(BaseModel):
     email: str
     name: str = Field(min_length=1, max_length=80)
+
+
+class GoogleIn(BaseModel):
+    credential: str = Field(min_length=1)
 
 
 class ProfileIn(BaseModel):
@@ -80,24 +84,65 @@ def create_app(seed: bool = True) -> FastAPI:
     app.state.store = store = Store()
 
     def current_user(request: Request) -> User:
-        user = store.users.get(request.headers.get("X-User-Id", ""))
+        header = request.headers.get("Authorization", "")
+        uid = store.sessions.get(header[7:]) if header.startswith("Bearer ") else None
+        if uid is None and auth.dev_auth_enabled():
+            uid = request.headers.get("X-User-Id", "")
+        user = store.users.get(uid or "")
         if not user:
             raise HTTPException(401, "Sign in first")
         return user
 
+    def start_session(user: User) -> dict:
+        token = auth.new_session_token()
+        store.sessions[token] = user.id
+        return {"token": token, "user": user_out(user)}
+
+    def find_or_create(email: str, name: str) -> User:
+        existing = next((u for u in store.users.values() if u.email == email), None)
+        if existing:
+            return existing
+        user = User(id=store.new_id("u"), email=email, name=name.strip() or email.split("@")[0],
+                    community=communities.community_of(email))
+        store.users[user.id] = user
+        tokens.credit(store, user.id, 15, "welcome", "Welcome bonus")
+        return user
+
+    @app.get("/api/auth/config")
+    def auth_config():
+        return {"google_client_id": auth.google_client_id(), "dev_auth": auth.dev_auth_enabled()}
+
+    @app.post("/api/auth/google")
+    def google_login(body: GoogleIn):
+        try:
+            claims = auth.verify_google(body.credential)
+        except ValueError:
+            raise HTTPException(401, "Google sign-in failed. Try again.")
+        email = str(claims.get("email", "")).strip().lower()
+        if not claims.get("email_verified"):
+            raise HTTPException(400, "Your Google account email isn't verified.")
+        err = communities.signup_error(email)
+        if err:
+            raise HTTPException(400, err)
+        return start_session(find_or_create(email, str(claims.get("name", ""))))
+
+    @app.post("/api/auth/logout")
+    def logout(request: Request, user: User = Depends(current_user)):
+        header = request.headers.get("Authorization", "")
+        store.sessions.pop(header[7:], None)
+        return {"ok": True}
+
     @app.post("/api/signup")
     def signup(body: SignupIn):
+        if not auth.dev_auth_enabled():
+            raise HTTPException(404, "Not found")
         email = body.email.strip().lower()
         err = communities.signup_error(email)
         if err:
             raise HTTPException(400, err)
-        existing = next((u for u in store.users.values() if u.email == email), None)
-        if existing:  # demo has no passwords: same email = log back in
-            return user_out(existing)
-        user = User(id=store.new_id("u"), email=email, name=body.name.strip(), community=communities.community_of(email))
-        store.users[user.id] = user
-        tokens.credit(store, user.id, 15, "welcome", "Welcome bonus")
-        return user_out(user)
+        # demo mode has no passwords: same email = log back in
+        session = start_session(find_or_create(email, body.name))
+        return {**session["user"], "token": session["token"]}
 
     @app.get("/api/me")
     def me(user: User = Depends(current_user)):
