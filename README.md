@@ -1,8 +1,10 @@
 # Respondee
 
-Be part of the answer. A research platform where BatStateU students publish questionnaires, get matched with eligible respondents, and pay them in tokens. AI helps with three jobs: turning eligibility text into criteria, writing a plain-language summary of computed results, and (with rules) flagging suspicious responses.
+Be part of the answer. University students discover research, answer questionnaires and earn tokens, and publish their own studies to schoolmates who qualify. Each university is its own community, set by the student's school email. The MVP is open to BatStateU first.
 
-This is the demo prototype for the AIdeathon pitch. Data lives in memory and resets when the backend restarts.
+AI helps with two jobs: turning a researcher's description of who can answer into criteria, and writing a plain-language summary of computed results. Matching, quality flags and statistics are plain rules.
+
+Data lives in memory and resets when the backend restarts.
 
 ## Run it
 
@@ -15,11 +17,19 @@ cd backend
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
-cp .env.example .env        # then put your Gemini key in GEMINI_API_KEY
+cp .env.example .env
 uvicorn app.main:app --port 8000
 ```
 
-`GEMINI_MODEL` defaults to `gemini-2.5-flash`. Without a key the app still runs; the two AI buttons show a friendly error and charge nothing.
+Settings in `backend/.env`:
+
+| Variable | What it does |
+|---|---|
+| `GEMINI_API_KEY` | Gemini key for the two AI features. Without it the app runs and the AI buttons say AI is unavailable (no tokens charged). |
+| `GEMINI_MODEL` | Defaults to `gemini-2.5-flash`. |
+| `GOOGLE_CLIENT_ID` | OAuth Client ID for Sign in with Google (Google Cloud Console → Credentials → OAuth client ID → Web application; Authorized JavaScript origin `http://localhost:5173`). Empty = demo mode. |
+| `RESPONDEE_OPEN_SCHOOLS` | Email domains allowed to sign up, comma-separated. Default `batstate-u.edu.ph`. |
+| `RESPONDEE_DEV_AUTH` | `1` keeps demo sign-in (email form, demo researcher) on even when Google is configured. |
 
 **Frontend** (terminal 2):
 
@@ -29,35 +39,37 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:5173.
+Open http://localhost:5173. Set `VITE_PUBLIC_URL` (in `frontend/.env`) to the deployed address so share links and QR codes point there; locally they use the current address.
 
 **Tests:** `cd backend && .venv/bin/pytest`
 
 ## Accounts
 
-- **New student:** sign up with any `name@g.batstate-u.edu.ph` address. Other domains are refused. No email is sent. Entering the same email again logs you back in (the demo has no passwords).
-- **Demo researcher (Mika Reyes):** on the sign-up page, press "Use demo researcher account". Owns the seeded study "Social media use and study habits of IT students" with 25 sample responses (2 flagged) and 40 tokens.
+- **Google:** with `GOOGLE_CLIENT_ID` set, students press "Continue with Google" and use their `@g.batstate-u.edu.ph` account.
+- **Demo mode:** type any name and a `…@g.batstate-u.edu.ph` email (no password; the same email logs you back in). Other schools get "open to BatStateU students for now"; non-university emails are refused.
+- **Demo researcher (Mika Reyes):** "Use demo researcher account" on the sign-in page. Owns "Social media use and study habits of IT students" with 25 sample responses (2 flagged).
 
 Seeded responses, hearts and comments are sample data and are labeled "Sample data" on the results page.
 
-## Demo script (about 45 seconds of screen recording)
+## Demo script (about 60 seconds of screen recording)
 
 Restart the backend first for clean numbers. Record at laptop size (1440 wide) and phone size (390 wide, browser device mode).
 
-1. **Landing** `http://localhost:5173/` — scroll once, press Get Started.
-2. **Sign up** as a new student (e.g. `lara@g.batstate-u.edu.ph`). Show the domain check by trying a gmail address first.
-3. **Profile:** BS Information Technology, year 3, age 20, interests Technology, then "Finish profile". A welcome card counts up to 20 tokens.
-4. **Feed:** studies you qualify for, each a post with a slot meter and a yellow reward chip. Heart one, open Share.
-5. **Answer** "Social media use and study habits": tick consent, Start, answer at a normal pace (take at least 45 seconds; faster gets flagged), Submit. A thank-you card counts up +2 tokens while coins fall; balance 22.
-6. **Quality flag:** answer a second study instantly with the same rating on every Likert question. It says the reward is pending review.
-7. **Switch to the researcher:** avatar → Sign out → "Use demo researcher account".
-8. **Create study:** write "3rd-year IT students aged 19–22", press Interpret with AI (needs the Gemini key), show the criteria, set budget, Publish. Wallet shows the hold.
-9. **Results:** My Research → View results on the seeded study. Show the bars and weighted means, the "Needs review" flags, Approve one.
-10. **AI insights:** Generate AI insights → confirm 3 tokens → the labeled AI-generated interpretation appears under the computed tables.
+1. **Landing** `http://localhost:5173/` — the phone demo plays in the hero. Scroll once, press Get Started.
+2. **Sign in** as a new student. Optionally try `@up.edu.ph` first to show "open to BatStateU students for now".
+3. **Step 1:** age 20, Female, type "Lipa" and pick it, type "Information" and pick BS Information Technology, 3rd. Continue.
+4. **Step 2:** press "Skip for now". The welcome card counts up to 20 tokens.
+5. **May fit you:** the feed shows "1 more study may fit you". Answer → pick Working student → Save, then the work question → Save. "Working students and academic load" appears in the feed.
+6. **Answer** "Social media use and study habits": consent, Start, answer at a normal pace (at least 45 seconds; faster gets flagged), Submit. The thank-you card counts up +2 while coins fall.
+7. **Share:** on any post press Share. Show the QR code, Copy link. Open the link in a private window: "<Name> invited you to answer their study" with "Sign up to answer and earn +N tokens". Scan the QR with a phone on the same network or after deployment.
+8. **Switch to the researcher:** avatar → Sign out → "Use demo researcher account".
+9. **Create study:** write "3rd-year working IT students aged 19–22", press Interpret with AI (needs the Gemini key), open "More criteria", Publish. Wallet shows the hold.
+10. **Results:** My Research → View results on the seeded study. Bars, weighted means, the "Needs review" flags, Approve one. Generate AI insights → confirm 3 tokens → the labeled AI interpretation.
+11. **Trust:** footer → Privacy Policy and Terms; Contact form with a Privacy request.
 
 ## Layout
 
-- `backend/app/` — FastAPI routes (`main.py`), in-memory store, tokens, matching, quality rules, statistics, Gemini calls (`ai.py`), seed data.
-- `frontend/src/` — React views per screen, shared `StudyPost`, hash routes so the back button and share links work.
-- `PRODUCT.md`, `.impeccable/surfaces/` — product record and design direction.
-- `docs/superpowers/` — spec and implementation plan.
+- `backend/app/` — FastAPI routes (`main.py`), communities, Google auth and sessions, profile rules and tags, matching, quality rules, statistics, Gemini calls (`ai.py`), seed data.
+- `frontend/src/` — React views per screen, shared `StudyPost`, share panel with QR, invite page, legal pages; hash routes so back and share links work.
+- `PRODUCT.md`, `DESIGN.md`, `.impeccable/surfaces/` — product record and design system.
+- `docs/superpowers/` — specs and implementation plans.

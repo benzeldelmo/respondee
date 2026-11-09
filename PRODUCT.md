@@ -12,7 +12,7 @@ React (Vite) frontend, plain CSS. Python FastAPI backend. Gemini API called only
 
 ## Users
 
-BatStateU students, signed in with an `@g.batstate-u.edu.ph` email. One account plays two roles at different times:
+University students, signed in with their school Google account. Each university is a closed community set by the email domain; the MVP opens BatStateU (`@g.batstate-u.edu.ph`) first. One account plays two roles at different times:
 
 - **Respondent:** fills a background profile, browses a feed of studies they qualify for, answers them, earns tokens.
 - **Researcher:** publishes a study (thesis, class project), sets eligibility and a token budget, reviews flagged responses, reads results and an AI interpretation.
