@@ -12,6 +12,7 @@ class User:
     balance: int = 0
     community: str = ""
     profile: dict | None = None  # see profile.py: Step1 + Step2 + Extra keys
+    private: dict = field(default_factory=dict)  # sensitive answers; never sent to researchers
 
 
 @dataclass

@@ -23,7 +23,9 @@ MORE = {
     "conducted_before": False,
 }
 
-ANY = {"courses": [], "year_levels": [], "age_min": None, "age_max": None, "sex": []}
+ANY = {"courses": [], "year_levels": [], "age_min": None, "age_max": None, "sex": [],
+       "programs": [], "levels": [], "traits_any": [], "employed": None, "languages_any": [],
+       "public_only": None, "sensitive": {}}
 
 
 @pytest.fixture(autouse=True)

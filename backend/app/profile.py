@@ -111,3 +111,12 @@ def tags(profile: dict, community: str) -> list[str]:
     if profile.get("employment"):
         out.append("Employed")
     return out
+
+
+SENSITIVE = {
+    "civil_status": ["Single", "Married", "Widowed", "Separated"],
+    "pwd": ["Yes", "No"],
+    "indigenous": ["Yes", "No"],
+    "supports_others": ["Yes", "No"],
+}
+LEVELS = ["Undergraduate", "Graduate"]

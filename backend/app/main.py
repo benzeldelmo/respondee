@@ -45,6 +45,20 @@ class CriteriaIn(BaseModel):
     age_min: int | None = None
     age_max: int | None = None
     sex: list[str] = []
+    programs: list[str] = []
+    levels: list[str] = []
+    traits_any: list[str] = []
+    employed: bool | None = None
+    languages_any: list[str] = []
+    public_only: bool | None = None
+    sensitive: dict[str, list[str]] = {}
+
+
+class PrivateIn(BaseModel):
+    field: Literal["civil_status", "pwd", "indigenous", "supports_others"]
+    value: str
+    study_id: str
+    consent: bool
 
 
 class StudyIn(BaseModel):
@@ -75,7 +89,8 @@ AI_DOWN = "AI service unavailable, enter criteria manually"
 def user_out(u: User) -> dict:
     school = communities.school_info(u.community)
     out = {"id": u.id, "email": u.email, "name": u.name, "balance": u.balance, "profile": u.profile,
-           "community": u.community, "community_name": school["name"], "derived": None, "tags": []}
+           "community": u.community, "community_name": school["name"], "derived": None, "tags": [],
+           "private_fields": sorted(u.private)}
     if u.profile:
         out["derived"] = prof.derived(u.profile, u.community)
         out["tags"] = prof.tags(u.profile, u.community)
@@ -202,6 +217,22 @@ def create_app(seed: bool = True) -> FastAPI:
             tokens.credit(store, user.id, 5, "profile", "Matching details added")
         return user_out(user)
 
+    @app.get("/api/me/may-qualify")
+    def may_qualify(user: User = Depends(current_user)):
+        return matching.may_qualify(store, user)
+
+    @app.put("/api/me/private")
+    def set_private(body: PrivateIn, user: User = Depends(current_user)):
+        study = visible_study(body.study_id, user)
+        if not body.consent:
+            raise HTTPException(422, "Please confirm you agree to share this answer")
+        if body.field not in (study.criteria.get("sensitive") or {}):
+            raise HTTPException(422, "This study doesn't ask for that information")
+        if body.value not in prof.SENSITIVE[body.field] + ["prefer_not"]:
+            raise HTTPException(422, "Choose one of the listed answers")
+        user.private[body.field] = body.value
+        return user_out(user)
+
     @app.put("/api/me/profile/extra")
     def set_extra(body: prof.Extra, user: User = Depends(current_user)):
         p = need_profile(user)
@@ -292,7 +323,7 @@ def create_app(seed: bool = True) -> FastAPI:
         study = visible_study(study_id, user)
         if study.owner_id == user.id:
             raise HTTPException(403, "You can't answer your own study")
-        if not matching.is_eligible(user.profile, study.criteria):
+        if matching.match(user, study.criteria)[0] != "eligible":
             raise HTTPException(403, "You don't meet this study's eligibility")
         if matching.has_answered(store, study.id, user.id):
             raise HTTPException(409, "You already answered this study")

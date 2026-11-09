@@ -1,6 +1,8 @@
 import math
 from dataclasses import asdict
 
+from .communities import school_info
+from .profile import WORK_TRAITS, derived
 from .quality import estimated_seconds
 
 from .store import Store, Study
@@ -23,6 +25,64 @@ def is_eligible(profile: dict | None, criteria: dict) -> bool:
     if sexes and profile["sex"].upper() not in sexes:
         return False
     return True
+
+
+def match(user, criteria: dict) -> tuple[str, list[str]]:
+    """eligible / maybe (answers missing) / no, plus the missing answer groups."""
+    p = user.profile
+    if not p or not is_eligible(p, criteria):
+        return "no", []
+    missing: list[str] = []
+    level = derived(p, user.community)["level"]
+    if criteria.get("programs") and p.get("program_field") not in criteria["programs"]:
+        return "no", []
+    if criteria.get("levels") and level not in criteria["levels"]:
+        return "no", []
+    if criteria.get("public_only") and school_info(user.community)["public"] is not True:
+        return "no", []
+    for key, answer in (("traits_any", "traits"), ("languages_any", "languages")):
+        if criteria.get(key):
+            if not p.get("more_done"):
+                missing.append("more")
+            elif not set(criteria[key]) & set(p.get(answer) or []):
+                return "no", []
+    employed = criteria.get("employed")
+    if employed is not None:
+        works = bool(set(p.get("traits") or []) & WORK_TRAITS)
+        if p.get("employment"):
+            has_job = True
+        elif p.get("more_done") and not works:
+            has_job = False
+        else:
+            has_job = None
+        if has_job is None:
+            missing.append("employment")
+        elif has_job != employed:
+            return "no", []
+    for field, accepted in (criteria.get("sensitive") or {}).items():
+        if field not in user.private:
+            missing.append(f"private:{field}")
+        elif user.private[field] not in accepted:
+            return "no", []
+    missing = list(dict.fromkeys(missing))
+    return ("maybe", missing) if missing else ("eligible", [])
+
+
+GROUP_ORDER = ["more", "employment", "enrollment", "household"]
+
+
+def may_qualify(store: Store, user) -> dict:
+    studies, groups = [], []
+    for s in store.studies.values():
+        if (s.status != "open" or s.owner_id == user.id or s.community != user.community
+                or has_answered(store, s.id, user.id) or is_full(store, s)):
+            continue
+        status, missing = match(user, s.criteria)
+        if status == "maybe":
+            studies.append({"id": s.id, "title": s.title, "missing": missing})
+            groups += missing
+    ordered = [g for g in GROUP_ORDER if g in groups] + sorted({g for g in groups if g.startswith("private:")})
+    return {"count": len(studies), "groups": ordered, "studies": studies}
 
 
 def match_score(profile: dict | None, study: Study) -> int:
@@ -48,7 +108,7 @@ def rank_feed(store: Store, user) -> list[Study]:
         if s.status == "open" and s.owner_id != user.id and s.community == user.community
         and not has_answered(store, s.id, user.id)
         and not is_full(store, s)
-        and is_eligible(user.profile, s.criteria)
+        and match(user, s.criteria)[0] == "eligible"
     ]
     studies.sort(key=lambda s: s.deadline)
     studies.sort(key=lambda s: match_score(user.profile, s), reverse=True)
