@@ -9,6 +9,7 @@ class User:
     email: str
     name: str
     balance: int = 0
+    community: str = ""
     profile: dict | None = None  # {course, year_level, age, sex, interests}
 
 
@@ -38,6 +39,7 @@ class Study:
     caption: str = ""
     created_at: float = 0.0
     hearts: set[str] = field(default_factory=set)
+    community: str = ""
     status: Literal["open", "closed"] = "open"
 
 

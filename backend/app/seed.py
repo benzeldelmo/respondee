@@ -3,6 +3,7 @@ import random
 import time
 
 from . import tokens
+from .communities import community_of
 from .store import Comment, Question, Response, Store, Study, User
 
 ANY = {"courses": [], "year_levels": [], "age_min": None, "age_max": None, "sex": []}
@@ -22,6 +23,7 @@ COMMENTS = [
 def _person(store: Store, uid: str, name: str, course: str, year: int, age: int, sex: str, interests):
     u = User(id=uid, email=f"{uid}@g.batstate-u.edu.ph", name=name,
              profile={"course": course, "year_level": year, "age": age, "sex": sex, "interests": interests})
+    u.community = community_of(u.email)
     store.users[uid] = u
     return u
 
@@ -30,7 +32,8 @@ def _study(store: Store, owner: User, now: float, hours_ago: float, **kw) -> Stu
     budget = kw.pop("budget")
     tokens.debit(store, owner.id, budget, "hold", f"Held for study: {kw['title']}")
     s = Study(id=store.new_id("s"), owner_id=owner.id, budget=budget, held=budget,
-              reward=budget // kw["required_respondents"], created_at=now - hours_ago * 3600, **kw)
+              reward=budget // kw["required_respondents"], created_at=now - hours_ago * 3600,
+              community=owner.community, **kw)
     store.studies[s.id] = s
     return s
 

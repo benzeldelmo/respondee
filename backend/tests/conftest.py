@@ -49,6 +49,7 @@ def make_study(client, owner_id, **overrides):
             Question(id="q3", type="likert", text="Q3"),
         ],
     )
+    fields["community"] = store.users[owner_id].community if owner_id in store.users else "batstate-u.edu.ph"
     fields.update(overrides)
     study = Study(**fields)
     store.studies[sid] = study

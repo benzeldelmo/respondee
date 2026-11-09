@@ -6,12 +6,11 @@ from dotenv import load_dotenv
 from fastapi import Depends, FastAPI, HTTPException, Request
 from pydantic import BaseModel, Field
 
-from . import ai, analysis, matching, quality, tokens
+from . import ai, analysis, communities, matching, quality, tokens
 from .store import Comment, Question, Response, Store, Study, User
 
 load_dotenv()
 
-DOMAIN = "@g.batstate-u.edu.ph"
 
 
 class SignupIn(BaseModel):
@@ -71,7 +70,9 @@ AI_DOWN = "AI service unavailable, enter criteria manually"
 
 
 def user_out(u: User) -> dict:
-    return {"id": u.id, "email": u.email, "name": u.name, "balance": u.balance, "profile": u.profile}
+    school = communities.school_info(u.community)
+    return {"id": u.id, "email": u.email, "name": u.name, "balance": u.balance, "profile": u.profile,
+            "community": u.community, "community_name": school["name"]}
 
 
 def create_app(seed: bool = True) -> FastAPI:
@@ -87,12 +88,13 @@ def create_app(seed: bool = True) -> FastAPI:
     @app.post("/api/signup")
     def signup(body: SignupIn):
         email = body.email.strip().lower()
-        if not email.endswith(DOMAIN) or len(email) == len(DOMAIN):
-            raise HTTPException(400, f"Use your BatStateU email ({DOMAIN})")
+        err = communities.signup_error(email)
+        if err:
+            raise HTTPException(400, err)
         existing = next((u for u in store.users.values() if u.email == email), None)
         if existing:  # demo has no passwords: same email = log back in
             return user_out(existing)
-        user = User(id=store.new_id("u"), email=email, name=body.name.strip())
+        user = User(id=store.new_id("u"), email=email, name=body.name.strip(), community=communities.community_of(email))
         store.users[user.id] = user
         tokens.credit(store, user.id, 15, "welcome", "Welcome bonus")
         return user_out(user)
@@ -114,6 +116,16 @@ def create_app(seed: bool = True) -> FastAPI:
         txns = [asdict(t) for t in store.txns if t.user_id == user.id]
         return {"balance": user.balance, "transactions": txns[::-1]}
 
+    def same_community(user: User, study: Study) -> None:
+        if study.community != user.community:
+            name = communities.school_info(study.community)["name"]
+            raise HTTPException(403, f"This study is only open to students at {name}")
+
+    def visible_study(study_id: str, user: User) -> Study:
+        study = get_study(study_id)
+        same_community(user, study)
+        return study
+
     def get_study(study_id: str):
         study = store.studies.get(study_id)
         if not study:
@@ -130,7 +142,7 @@ def create_app(seed: bool = True) -> FastAPI:
 
     @app.get("/api/studies/{study_id}")
     def study_detail(study_id: str, user: User = Depends(current_user)):
-        return matching.study_out(store, get_study(study_id), user.id)
+        return matching.study_out(store, visible_study(study_id, user), user.id)
 
     @app.post("/api/eligibility/parse")
     def parse_eligibility(body: TextIn, user: User = Depends(current_user)):
@@ -161,7 +173,7 @@ def create_app(seed: bool = True) -> FastAPI:
             questions=[Question(id=f"q{i}", type=q.type, text=q.text.strip(),
                                 options=[o.strip() for o in q.options if o.strip()] if q.type == "mc" else [])
                        for i, q in enumerate(body.questions, 1)],
-            caption=body.caption.strip(), created_at=time.time(),
+            caption=body.caption.strip(), created_at=time.time(), community=user.community,
         )
         store.studies[study.id] = study
         return matching.study_out(store, study, user.id)
@@ -174,13 +186,13 @@ def create_app(seed: bool = True) -> FastAPI:
 
     @app.post("/api/studies/{study_id}/start")
     def start(study_id: str, user: User = Depends(current_user)):
-        get_study(study_id)
+        visible_study(study_id, user)
         store.starts.setdefault((study_id, user.id), time.time())
         return {"ok": True}
 
     @app.post("/api/studies/{study_id}/responses")
     def respond(study_id: str, body: AnswersIn, user: User = Depends(current_user)):
-        study = get_study(study_id)
+        study = visible_study(study_id, user)
         if study.owner_id == user.id:
             raise HTTPException(403, "You can't answer your own study")
         if not matching.is_eligible(user.profile, study.criteria):
@@ -289,7 +301,7 @@ def create_app(seed: bool = True) -> FastAPI:
 
     @app.post("/api/studies/{study_id}/heart")
     def heart(study_id: str, user: User = Depends(current_user)):
-        study = get_study(study_id)
+        study = visible_study(study_id, user)
         study.hearts ^= {user.id}
         return {"hearted": user.id in study.hearts, "heart_count": len(study.hearts)}
 
@@ -301,13 +313,13 @@ def create_app(seed: bool = True) -> FastAPI:
 
     @app.get("/api/studies/{study_id}/comments")
     def comments(study_id: str, user: User = Depends(current_user)):
-        get_study(study_id)
+        visible_study(study_id, user)
         cs = sorted((c for c in store.comments.values() if c.study_id == study_id), key=lambda c: c.created_at)
         return [comment_out(c) for c in cs]
 
     @app.post("/api/studies/{study_id}/comments")
     def add_comment(study_id: str, body: CommentIn, user: User = Depends(current_user)):
-        get_study(study_id)
+        visible_study(study_id, user)
         text = body.text.strip()
         if not text or len(text) > 500:
             raise HTTPException(422, "Comments must be 1 to 500 characters")

@@ -45,7 +45,7 @@ def is_full(store: Store, study: Study) -> bool:
 def rank_feed(store: Store, user) -> list[Study]:
     studies = [
         s for s in store.studies.values()
-        if s.status == "open" and s.owner_id != user.id
+        if s.status == "open" and s.owner_id != user.id and s.community == user.community
         and not has_answered(store, s.id, user.id)
         and not is_full(store, s)
         and is_eligible(user.profile, s.criteria)
