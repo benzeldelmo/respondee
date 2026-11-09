@@ -82,7 +82,6 @@ Respondee stops being a BatStateU-only app and becomes a product any university'
 ### Landing + copy
 
 - Hero h1: "Be Part of the Answer." Hint line under buttons: "Now open for BatStateU students. More universities soon."
-- (Original:) Hero h1: "Be Part of the Answer." Subtext: "Discover research, answer questionnaires, and earn tokens. Have your own research? Share it with other students!" Hint line under buttons: "Free with your university email."
 - Replace BatStateU/Batangas mentions in: `Landing.jsx` (hero, About, FAQs "Who can use", footer), `SignUp.jsx` (copy, placeholder `you@university.edu.ph`), `StudyPost.jsx` (`any BatStateU student` → `any student at <community name>` or just `any student`), `ai.py` prompt context, README, PRODUCT.md.
 - New FAQ: "Can students from other schools see my study?" → No; communities by university email; share link lets anyone view, only your schoolmates can answer.
 - About "Its purpose": keep SDG 4 line; drop BatStateU-specific wording.
