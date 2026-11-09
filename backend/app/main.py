@@ -7,7 +7,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request
 from pydantic import BaseModel, Field
 
 from . import ai, analysis, matching, quality, tokens
-from .store import Question, Response, Store, Study, User
+from .store import Comment, Question, Response, Store, Study, User
 
 load_dotenv()
 
@@ -60,6 +60,10 @@ class StudyIn(BaseModel):
 
 class AnswersIn(BaseModel):
     answers: dict[str, int | str]
+
+
+class CommentIn(BaseModel):
+    text: str
 
 
 INSIGHT_COST = 3
@@ -280,6 +284,34 @@ def create_app(seed: bool = True) -> FastAPI:
             if refund:
                 tokens.credit(store, user.id, refund, "refund", f"Unused tokens returned: {study.title}")
         return matching.study_out(store, study, user.id)
+
+    @app.post("/api/studies/{study_id}/heart")
+    def heart(study_id: str, user: User = Depends(current_user)):
+        study = get_study(study_id)
+        study.hearts ^= {user.id}
+        return {"hearted": user.id in study.hearts, "heart_count": len(study.hearts)}
+
+    def comment_out(c: Comment) -> dict:
+        author = store.users.get(c.user_id)
+        return {"id": c.id, "text": c.text, "created_at": c.created_at,
+                "author": {"name": author.name if author else "Unknown",
+                           "course": (author.profile or {}).get("course", "") if author else ""}}
+
+    @app.get("/api/studies/{study_id}/comments")
+    def comments(study_id: str, user: User = Depends(current_user)):
+        get_study(study_id)
+        cs = sorted((c for c in store.comments.values() if c.study_id == study_id), key=lambda c: c.created_at)
+        return [comment_out(c) for c in cs]
+
+    @app.post("/api/studies/{study_id}/comments")
+    def add_comment(study_id: str, body: CommentIn, user: User = Depends(current_user)):
+        get_study(study_id)
+        text = body.text.strip()
+        if not text or len(text) > 500:
+            raise HTTPException(422, "Comments must be 1 to 500 characters")
+        c = Comment(id=store.new_id("c"), study_id=study_id, user_id=user.id, text=text, created_at=time.time())
+        store.comments[c.id] = c
+        return comment_out(c)
 
     app.state.current_user = current_user
     return app
