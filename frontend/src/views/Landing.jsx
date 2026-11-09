@@ -1,6 +1,6 @@
 import { ChevronDown } from 'lucide-react'
 import { useApp } from '../app-context'
-import StudyPost from '../components/StudyPost'
+import HeroDemo from '../components/HeroDemo'
 import { go } from '../router'
 
 // Fill these in when the team has them; empty values render as "coming soon".
@@ -44,12 +44,6 @@ const FAQS = [
   ['Does Respondee interpret research results?', 'It helps. Statistics are computed by the system, not by AI. AI then writes a plain-language summary and a draft Summary of Findings, labeled as AI-generated, for you to check and edit.'],
 ]
 
-const EXAMPLE = {
-  id: 'example', title: 'Social media use and study habits of IT students', category: 'technology', deadline: '2026-11-20',
-  criteria: { courses: ['BS Information Technology'], year_levels: [3], age_min: 19, age_max: 22, sex: [] },
-  required_respondents: 30, reward: 2, est_minutes: 2,
-  post: { author: { name: 'Mika Reyes', course: 'BS Information Technology' }, caption: 'Need 6 more 3rd-year IT folks for my thesis! Takes about 2 minutes.', created_at: Date.now() / 1000, heart_count: 18, hearted: false, comment_count: 4, answered_count: 24 },
-}
 
 function scrollTo(id) {
   document.getElementById(id)?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
@@ -82,9 +76,9 @@ export default function Landing() {
           </div>
           <p className="hint">Free with your @g.batstate-u.edu.ph email · 15 tokens to start</p>
         </div>
-        <div className="l-hero-demo" aria-label="Example study post">
+        <div className="l-hero-demo" role="img" aria-label="Example: a student answers a study from the feed and earns 2 tokens">
           <span className="chip chip-sample l-example">Example</span>
-          <StudyPost study={EXAMPLE} preview action={<span className="btn btn-dark btn-sm">Participate</span>} />
+          <HeroDemo />
         </div>
       </section>
 

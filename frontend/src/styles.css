@@ -28,11 +28,11 @@
   caret-color: var(--brand);
 }
 
-* { box-sizing: border-box; margin: 0; }
+*:not(:where(.ss-stage *)) { box-sizing: border-box; margin: 0; }
 body { background: var(--bg); min-height: 100dvh; }
-img, svg { display: block; }
+img:not(:where(.ss-stage *)), svg:not(:where(.ss-stage *)) { display: block; }
 button, input, select, textarea { font: inherit; color: inherit; }
-button { cursor: pointer; background: none; border: 0; }
+button:not(:where(.ss-stage *)) { cursor: pointer; background: none; border: 0; }
 a { color: var(--brand-ink); text-underline-offset: 3px; }
 ::selection { background: var(--brand-soft); color: var(--ink); }
 :focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; border-radius: 8px; }
@@ -254,9 +254,9 @@ h2 { font-size: 18px; font-weight: 800; letter-spacing: -0.01em; }
 .l-hero h1 span { color: var(--brand); }
 .l-hero-copy > p:first-of-type { font-size: 19px; color: var(--muted); margin: 20px 0 28px; max-width: 46ch; }
 .l-actions { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
-.l-hero-demo { position: relative; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); padding-top: 8px; }
+.l-hero-demo { position: relative; }
 .l-hero-demo .post { border-bottom: 0; padding-left: 0; padding-right: 0; }
-.l-example { position: absolute; top: -12px; right: 0; }
+.l-example { position: absolute; top: 0; right: 0; z-index: 2; }
 .l-section { padding-top: 72px; padding-bottom: 72px; border-top: 1px solid var(--line); }
 .l-h2 { font-size: clamp(28px, 3.2vw, 40px); letter-spacing: -0.03em; margin-bottom: 36px; font-weight: 800; }
 .l-section h3 { font-size: 18px; font-weight: 800; margin-bottom: 6px; letter-spacing: -0.01em; }
