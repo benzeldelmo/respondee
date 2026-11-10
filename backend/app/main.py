@@ -123,7 +123,6 @@ def create_app(seed: bool = True) -> FastAPI:
         user = User(id=store.new_id("u"), email=email, name=name.strip() or email.split("@")[0],
                     community=communities.community_of(email))
         store.users[user.id] = user
-        tokens.credit(store, user.id, 15, "welcome", "Welcome bonus")
         return user
 
     @app.get("/api/auth/config")
@@ -200,7 +199,8 @@ def create_app(seed: bool = True) -> FastAPI:
                                 "enrollment": None, "household": None}
         user.profile = {**base, **body.model_dump()}
         if first:
-            tokens.credit(store, user.id, 5, "profile", "Profile completed")
+            amount = tokens.welcome_grant_amount(store)
+            tokens.credit(store, user.id, amount, tokens.GRANT_KIND, f"Welcome gift for finishing your background ({amount} tokens)")
         return user_out(user)
 
     def need_profile(user: User) -> dict:
@@ -211,10 +211,7 @@ def create_app(seed: bool = True) -> FastAPI:
     @app.put("/api/me/profile/more")
     def set_more(body: prof.Step2, user: User = Depends(current_user)):
         p = need_profile(user)
-        first = not p.get("more_done")
         user.profile = {**p, **body.model_dump(), "more_done": True}
-        if first:
-            tokens.credit(store, user.id, 5, "profile", "Matching details added")
         return user_out(user)
 
     @app.get("/api/me/may-qualify")
@@ -341,6 +338,15 @@ def create_app(seed: bool = True) -> FastAPI:
         started = store.starts.get((study.id, user.id))
         duration = time.time() - started if started is not None else 0.0
         flags = quality.quality_flags(study.questions, answers, duration)
+        # AI quality review of written answers: adds a flag for the researcher; never rejects or pays by itself
+        text_pairs = [(q.text, str(answers[q.id])) for q in study.questions if q.type == "text"]
+        if text_pairs:
+            try:
+                review = ai.review_answers(text_pairs)
+                if review["flag"]:
+                    flags.append(f"AI review: {review['reason']}")
+            except ai.AIError:
+                pass  # rules still apply; the response is judged on them alone
         resp = Response(id=store.new_id("r"), study_id=study.id, user_id=user.id, answers=answers,
                         duration_seconds=round(duration, 1), flags=flags,
                         status="flagged" if flags else "valid")

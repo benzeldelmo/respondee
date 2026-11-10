@@ -33,7 +33,7 @@ def test_google_login_creates_user(client, stub):
     assert r.status_code == 200
     body = r.json()
     assert body["token"] and body["user"]["community"] == "batstate-u.edu.ph"
-    assert body["user"]["name"] == "Ana Cruz" and body["user"]["balance"] == 15
+    assert body["user"]["name"] == "Ana Cruz" and body["user"]["balance"] == 0
 
 
 def test_google_login_existing_user_same_id(client, stub):

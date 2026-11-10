@@ -6,16 +6,17 @@ def bal(client, u):
     return client.get("/api/me", headers=h(u)).json()["balance"]
 
 
-def test_step1_grants_5_once(client):
+def test_step1_grants_welcome_once(client):
     u = signup(client)
     client.put("/api/me/profile", json=DEFAULT_PROFILE, headers=h(u))
-    assert bal(client, u) == 20
+    client.put("/api/me/profile", json=DEFAULT_PROFILE, headers=h(u))
+    assert bal(client, u) == 50  # first 10 students get 50; the second save adds nothing
 
 
-def test_step2_grants_5_once(client):
+def test_step2_grants_nothing_extra(client):
     u = signup(client, more=True)  # step 1 + step 2
     client.put("/api/me/profile/more", json=MORE, headers=h(u))
-    assert bal(client, u) == 25
+    assert bal(client, u) == 50  # the welcome gift came with step 1 only
     assert client.get("/api/me", headers=h(u)).json()["profile"]["more_done"] is True
 
 
@@ -54,7 +55,7 @@ def test_extra_employment_adds_employed_tag(client):
     body = {"employment": {"type": "Part-time", "industry": "IT", "support": "Personal income"}}
     assert client.put("/api/me/profile/extra", json=body, headers=h(u)).status_code == 200
     me = client.get("/api/me", headers=h(u)).json()
-    assert "Employed" in me["tags"] and me["balance"] == 25
+    assert "Employed" in me["tags"] and me["balance"] == 50
 
 
 def test_extra_validation(client):
@@ -72,3 +73,12 @@ def test_feed_author_uses_program(client):
 def test_me_has_derived_and_tags(client):
     me = client.get("/api/me", headers=h(signup(client))).json()
     assert me["derived"]["level"] == "Undergraduate" and "3rd year" in me["tags"]
+
+
+def test_welcome_gift_first_10_get_50_then_20(client):
+    balances = []
+    for i in range(11):
+        u = signup(client, f"S{i}", email=f"s{i}@g.batstate-u.edu.ph")
+        balances.append(client.get("/api/me", headers=h(u)).json()["balance"])
+    assert balances[:10] == [50] * 10
+    assert balances[10] == 20

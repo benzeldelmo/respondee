@@ -55,13 +55,13 @@ def test_approve_pays(client):
     res, me, s = setup(client)
     r = client.post("/api/responses/f1/approve", headers=h(res))
     assert r.json()["status"] == "approved"
-    assert client.get("/api/me", headers=h(me)).json()["balance"] == 22 and s.held == 8
+    assert client.get("/api/me", headers=h(me)).json()["balance"] == 52 and s.held == 8
 
 
 def test_reject_returns_to_held(client):
     res, me, s = setup(client)
     assert client.post("/api/responses/f1/reject", headers=h(res)).json()["status"] == "rejected"
-    assert client.get("/api/me", headers=h(me)).json()["balance"] == 20 and s.held == 10
+    assert client.get("/api/me", headers=h(me)).json()["balance"] == 50 and s.held == 10
 
 
 def test_review_rules(client):
@@ -78,7 +78,7 @@ def test_insights_charges_3(client, monkeypatch):
     monkeypatch.setattr(ai, "summarize", lambda p: seen.setdefault("p", p) and "Summary text")
     r = client.post(f"/api/studies/{s.id}/insights", headers=h(res))
     assert r.json() == {"summary": "Summary text", "cost": 3}
-    assert client.get("/api/me", headers=h(res)).json()["balance"] == 17
+    assert client.get("/api/me", headers=h(res)).json()["balance"] == 47
     assert seen["p"]["title"] == "T" and "stats" in seen["p"]
 
 
@@ -90,7 +90,7 @@ def test_insights_ai_error_refunds(client, monkeypatch):
 
     monkeypatch.setattr(ai, "summarize", boom)
     assert client.post(f"/api/studies/{s.id}/insights", headers=h(res)).status_code == 502
-    assert client.get("/api/me", headers=h(res)).json()["balance"] == 20
+    assert client.get("/api/me", headers=h(res)).json()["balance"] == 50
 
 
 def test_insights_insufficient_400(client, monkeypatch):
@@ -109,7 +109,7 @@ def test_close_refunds_held(client):
     r = client.post(f"/api/studies/{s.id}/close", headers=h(res))
     # 2 tokens stay reserved for the pending flagged response f1
     assert r.json()["status"] == "closed" and r.json()["held"] == 2
-    assert client.get("/api/me", headers=h(res)).json()["balance"] == 26
+    assert client.get("/api/me", headers=h(res)).json()["balance"] == 56
     assert client.post(f"/api/studies/{s.id}/close", headers=h(me)).status_code == 403
 
 
@@ -118,4 +118,4 @@ def test_reject_after_close_refunds_owner(client):
     client.post(f"/api/studies/{s.id}/close", headers=h(res))
     client.post("/api/responses/f1/reject", headers=h(res))
     assert s.held == 0
-    assert client.get("/api/me", headers=h(res)).json()["balance"] == 30
+    assert client.get("/api/me", headers=h(res)).json()["balance"] == 60

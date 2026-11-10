@@ -40,7 +40,7 @@ def test_valid_response_paid(client):
     r = submit(client, me, s)
     assert r.status_code == 200, r.text
     assert r.json() == {"status": "valid", "reward": 2, "flags": []}
-    assert client.get("/api/me", headers=h(me)).json()["balance"] == 22
+    assert client.get("/api/me", headers=h(me)).json()["balance"] == 52
     assert s.held == 8
 
 
@@ -51,7 +51,7 @@ def test_flagged_response_held(client):
     r = client.post(f"/api/studies/{s.id}/responses", json={"answers": GOOD}, headers=h(me))
     assert r.json()["status"] == "flagged"
     assert r.json()["flags"][0].startswith("Too fast")
-    assert client.get("/api/me", headers=h(me)).json()["balance"] == 20
+    assert client.get("/api/me", headers=h(me)).json()["balance"] == 50
     assert s.held == 10
 
 
@@ -67,7 +67,7 @@ def test_duplicate_submit_409(client):
     s = make_study(client, res["id"])
     assert submit(client, me, s).status_code == 200
     assert submit(client, me, s).status_code == 409
-    assert client.get("/api/me", headers=h(me)).json()["balance"] == 22
+    assert client.get("/api/me", headers=h(me)).json()["balance"] == 52
 
 
 def test_own_study_403(client):
@@ -98,3 +98,29 @@ def test_invalid_answers_422(client):
     assert submit(client, me, s, {**GOOD, "q1": "Maybe"}).status_code == 422
     assert submit(client, me, s, {"q1": "Yes", "q2": 4}).status_code == 422
     assert submit(client, me, s, {**GOOD, "q2": "4"}).status_code == 422
+
+
+def test_ai_review_flags_for_researcher(client, monkeypatch):
+    from app import ai
+    from app.store import Question
+    res, me = signup(client, "Res"), signup(client, "Me")
+    s = make_study(client, res["id"], questions=[Question("q1", "mc", "Q1", ["Yes", "No"]), Question("q2", "text", "Why?")])
+    monkeypatch.setattr(ai, "review_answers", lambda pairs: {"flag": True, "reason": "Text looks copied from a website"})
+    client.app.state.store.starts[(s.id, me["id"])] = 0
+    body = client.post(f"/api/studies/{s.id}/responses", json={"answers": {"q1": "Yes", "q2": "Lorem ipsum dolor"}}, headers=h(me)).json()
+    assert body["status"] == "flagged"
+    assert "AI review: Text looks copied from a website" in body["flags"]
+
+
+def test_ai_unavailable_does_not_block_valid_response(client, monkeypatch):
+    from app import ai
+    res, me = signup(client, "Res"), signup(client, "Me")
+    s = make_study(client, res["id"])
+    def down(pairs):
+        raise ai.AIError("down")
+    from app.store import Question
+    s = make_study(client, res["id"], questions=[Question("q1", "mc", "Q1", ["Yes", "No"]), Question("q2", "text", "Why?")])
+    monkeypatch.setattr(ai, "review_answers", down)
+    client.app.state.store.starts[(s.id, me["id"])] = 0
+    body = client.post(f"/api/studies/{s.id}/responses", json={"answers": {"q1": "Yes", "q2": "I study at night with music."}}, headers=h(me)).json()
+    assert body["status"] == "valid" and body["flags"] == []

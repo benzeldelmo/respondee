@@ -87,7 +87,7 @@ def test_publish_holds_budget(client):
     assert s["reward"] == 2 and s["held"] == 10
     assert [q["id"] for q in s["questions"]] == ["q1", "q2", "q3"]
     w = client.get("/api/wallet", headers=h(u)).json()
-    assert w["balance"] == 10
+    assert w["balance"] == 40
     assert w["transactions"][0]["kind"] == "hold" and w["transactions"][0]["amount"] == -10
 
 
@@ -99,9 +99,9 @@ def test_publish_budget_below_minimum(client):
 
 def test_publish_insufficient_balance(client):
     u = signup(client)
-    r = client.post("/api/studies", json=study_body(budget=30), headers=h(u))
+    r = client.post("/api/studies", json=study_body(budget=60), headers=h(u))
     assert r.status_code == 400
-    assert client.get("/api/me", headers=h(u)).json()["balance"] == 20
+    assert client.get("/api/me", headers=h(u)).json()["balance"] == 50
     assert client.get("/api/my-studies", headers=h(u)).json() == []
 
 
