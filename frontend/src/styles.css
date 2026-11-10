@@ -424,3 +424,10 @@ h2 { font-size: 18px; font-weight: 800; letter-spacing: -0.01em; }
   .sheet-actions { grid-auto-flow: row; }
 }
 @keyframes sheet-up { from { transform: translateY(100%); } }
+
+/* AI summary text */
+.ai-card { white-space: normal; }
+.md { display: flex; flex-direction: column; gap: 10px; }
+.md h3 { font-size: 17px; font-weight: 800; margin-top: 6px; }
+.md ol, .md ul { padding-left: 20px; display: flex; flex-direction: column; gap: 6px; }
+.md hr { border: 0; border-top: 1px solid #ddd2f7; margin: 6px 0; }

@@ -2,6 +2,7 @@ import { ArrowLeft, Sparkles } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { api } from '../api'
 import { useApp } from '../app-context'
+import SimpleMarkdown from '../components/SimpleMarkdown'
 
 export default function Results({ id }) {
   const { refreshMe, toast } = useApp()
@@ -135,7 +136,7 @@ export default function Results({ id }) {
             <div className="ai-card">
               <p className="chip chip-cat" style={{ marginBottom: 10 }}>AI-generated interpretation</p>
               <p className="hint" style={{ marginBottom: 12 }}>Based on the computed tables above. Check it against the numbers before using it.</p>
-              <div>{ai.text}</div>
+              <SimpleMarkdown text={ai.text} />
             </div>
           )}
         </section>
