@@ -4,7 +4,7 @@ import { api, timeAgo } from '../api'
 import { useApp } from '../app-context'
 import { go } from '../router'
 import Avatar from './Avatar'
-import SharePanel from './SharePanel'
+import ShareSheet from './ShareSheet'
 
 export function eligibilityLine(c = {}) {
   const parts = []
@@ -89,11 +89,11 @@ export default function StudyPost({ study, action, preview = false, hideActions 
           <a className="icon-btn" href={preview ? undefined : `#/study/${study.id}`} aria-label={`Comments, ${p.comment_count}`}>
             <MessageCircle size={20} aria-hidden="true" /> <span className="num">{p.comment_count}</span>
           </a>
-          <button className={`icon-btn ${sharing ? 'is-open' : ''}`} onClick={() => !preview && setSharing(!sharing)} aria-expanded={sharing} aria-label="Share">
+          <button className={`icon-btn ${sharing ? 'is-open' : ''}`} onClick={() => !preview && setSharing(true)} aria-haspopup="dialog" aria-label="Share">
             <Share size={20} aria-hidden="true" /> Share
           </button>
         </div>}
-        {sharing && study.invite_token && <SharePanel study={study} />}
+        {sharing && study.invite_token && <ShareSheet study={study} onClose={() => setSharing(false)} />}
       </div>
     </article>
   )
