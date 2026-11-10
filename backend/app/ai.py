@@ -38,14 +38,6 @@ Use only the numbers given. Do not invent statistics, tests or percentages.
 {payload}"""
 
 
-REVIEW_PROMPT = """A student answered a short research survey. Look only at the written answers below.
-Flag an answer only if it looks copied from elsewhere, is random text, or clearly does not answer its question.
-Short honest answers are fine. Never judge the person.
-Return only JSON: {{"flag": true or false, "reason": "one short sentence, plain English"}}
-
-{pairs}"""
-
-
 class AIError(Exception):
     pass
 
@@ -95,26 +87,6 @@ def parse_eligibility(text: str) -> dict:
                         if k in SENSITIVE and isinstance(vals, list)}
     out["sensitive"] = {k: v for k, v in out["sensitive"].items() if v}
     return out
-
-
-def review_answers(pairs: list[tuple[str, str]]) -> dict:
-    """AI quality review of open-text answers. Returns {"flag": bool, "reason": str}. It only flags; a person decides."""
-    listing = "\n".join(f"Question: {q}\nAnswer: {a[:600]}" for q, a in pairs)
-    try:
-        resp = _client().models.generate_content(
-            model=_model(),
-            contents=REVIEW_PROMPT.format(pairs=listing),
-            config={"response_mime_type": "application/json"},
-        )
-        data = json.loads(resp.text)
-    except AIError:
-        raise
-    except Exception as e:
-        raise AIError(str(e)) from e
-    if not isinstance(data, dict) or not isinstance(data.get("flag"), bool):
-        raise AIError("AI returned the wrong shape")
-    reason = str(data.get("reason", "")).strip()[:160] or "Answer looks unusual"
-    return {"flag": data["flag"], "reason": reason}
 
 
 def summarize(payload: dict) -> str:

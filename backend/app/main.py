@@ -338,15 +338,6 @@ def create_app(seed: bool = True) -> FastAPI:
         started = store.starts.get((study.id, user.id))
         duration = time.time() - started if started is not None else 0.0
         flags = quality.quality_flags(study.questions, answers, duration)
-        # AI quality review of written answers: adds a flag for the researcher; never rejects or pays by itself
-        text_pairs = [(q.text, str(answers[q.id])) for q in study.questions if q.type == "text"]
-        if text_pairs:
-            try:
-                review = ai.review_answers(text_pairs)
-                if review["flag"]:
-                    flags.append(f"AI review: {review['reason']}")
-            except ai.AIError:
-                pass  # rules still apply; the response is judged on them alone
         resp = Response(id=store.new_id("r"), study_id=study.id, user_id=user.id, answers=answers,
                         duration_seconds=round(duration, 1), flags=flags,
                         status="flagged" if flags else "valid")

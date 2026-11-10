@@ -62,13 +62,13 @@ Thread D (stranger): "hello, pasagot po naman, last na"
 
 ## Slide 4b: The three engines
 
-**Screen:** three cards side by side, each with a violet **AI-powered** badge.
+**Screen:** three cards side by side. Violet **AI** badge on matching and analysis. Grey **RULES** badge on quality.
 
-- **1. MATCHING** (**AI-powered**): "AI reads who you need and turns it into criteria. Every student is checked against them."
-- **2. QUALITY** (**AI-powered**): "AI reviews written answers for copied or random text. Time and same-answer checks run alongside."
-- **3. ANALYSIS** (**AI-powered**): "AI explains the results in plain language. The system computes every number."
+- **1. MATCHING** (**AI**): "AI reads who you need and turns it into criteria. Rules check every student against them."
+- **2. QUALITY** (**RULES**): "Time taken and same-answer checks flag rushed answers. No AI."
+- **3. ANALYSIS** (**AI**): "The system computes every number. AI writes the plain-language summary."
 
-**Say:** "Three AI-powered engines. AI reads, reviews and explains. A person always makes the final call."
+**Say:** "Three engines. AI does two jobs: reading who you need, and explaining the results. Rules do the rest, and a person always makes the final call."
 
 ---
 
@@ -96,11 +96,11 @@ Thread D (stranger): "hello, pasagot po naman, last na"
 
 ---
 
-## Slide 7: Two: Students see only what fits (MATCHING, AI-powered)
+## Slide 7: Two: Students see only what fits (MATCHING, RULES)
 
-**Screen:** a student's feed. A violet **AI-powered** badge sits on the filter: "Matched to your profile". Several studies, and only the ones that match are visible. Each post: a caption from the researcher, a study card, the reward, and the slots left.
+**Screen:** a student's feed. A grey **RULES** badge sits on the filter: "Eligible by rules". Several studies, and only the ones that match are visible. Each post: a caption from the researcher, a study card, the reward, and the slots left.
 
-**Say:** "Students see only the studies they qualify for. AI matched it to your profile. Nobody gets spammed. Nobody gets ignored."
+**Say:** "Students see only the studies they qualify for. Rules check every profile against the criteria. Nobody gets spammed. Nobody gets ignored."
 
 ---
 
@@ -112,19 +112,19 @@ Thread D (stranger): "hello, pasagot po naman, last na"
 
 ---
 
-## Slide 9: Four: Real answers only (QUALITY, AI-powered)
+## Slide 9: Four: Real answers only (QUALITY, RULES)
 
-**Screen:** a violet **AI-powered** badge. Two answers side by side. The flagged one shows the AI reason. One is flagged: "Too fast: 6s vs 105s estimated." The other is clean.
+**Screen:** a grey **RULES** badge. Two answers side by side. One is flagged: "Too fast: 6s vs 105s estimated." The other is clean.
 
-**Say:** "AI and time checks flag rushed and copy-paste answers. You decide. The system never decides for you."
+**Say:** "Rules flag rushed and copy-paste answers. You decide. The system never decides for you."
 
 ---
 
-## Slide 10: Five: Results you can read (ANALYSIS, AI-powered)
+## Slide 10: Five: Results you can read (ANALYSIS, AI)
 
-**Screen:** the results page. A violet **AI-powered** badge sits on the summary box. Counts and percentages, then a weighted mean. Below it a box labeled "AI-generated interpretation".
+**Screen:** the results page. The numbers carry a grey **RULES** badge. The summary box carries a violet **AI** badge. Counts and percentages, then a weighted mean. Below it a box labeled "AI-generated interpretation".
 
-**Say:** "AI explains the results in plain language. The system computes every number. We always label the AI part."
+**Say:** "The system computes every number. AI writes the plain-language summary, and we always label it as AI."
 
 **Screen (small):** "Sample data" badge on any demo results.
 
@@ -175,7 +175,7 @@ Thread D (stranger): "hello, pasagot po naman, last na"
 - Use fake names and fake photos, or none. Never use real people's names or faces.
 
 **AI labels (keep accurate):**
-- AI reads eligibility text, reviews written answers and writes the summary. Eligibility and payouts stay rule-based. A person decides every flag.
+- AI does two jobs: reads eligibility text into criteria, and writes the summary. Quality, eligibility and payouts are rules. A person decides every flag.
 
 **Numbers:**
 - The 30 respondents, the 9 responses and the 20-token budget are example figures. Label them as examples on screen.
@@ -193,6 +193,6 @@ Thread D (stranger): "hello, pasagot po naman, last na"
 | Reports and admin review | Planned | Reports build |
 | Download data, delete account | Planned | Export and delete build |
 | First 10 students get 50 tokens, everyone after gets 20, after background questions | Built: granted when Step 1 is finished | Recording: create a fresh account to show the grant |
-| Three AI-powered engines (matching, quality, analysis) | Built: AI reads eligibility, reviews written answers, writes the summary. Rules still decide eligibility and payouts. | Recording: confirm the AI key works. If AI is down, do not show AI output on screen |
+| Two AI jobs (criteria, summary) plus rules (matching, quality, payouts) | Built as described | Recording: confirm the Gemini key works. If AI is down, do not show AI output on screen |
 
 Cut any slide line whose feature is not live on the recording day.
