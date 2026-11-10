@@ -84,9 +84,9 @@ Thread D (stranger): "hello, pasagot po naman, last na"
 
 ---
 
-## Slide 6: One: Describe who you need (MATCHING, AI-powered)
+## Slide 6: One: Describe who you need (MATCHING, AI)
 
-**Screen:** a study post being written in plain words. A violet **AI-powered** badge appears beside the criteria box while the words are read.
+**Screen:** a study post being written in plain words. A violet **AI** badge appears beside the criteria box while the words are read.
 
 **Type:** "3rd-year IT students, aged 19 to 22, who work part-time."
 
