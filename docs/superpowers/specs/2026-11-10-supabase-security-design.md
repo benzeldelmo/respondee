@@ -53,7 +53,7 @@ Respondee holds students' identities, background details and sensitive answers. 
 - Forgot password: always "If that email has an account, we've sent a reset link." Reset page sets the new password, then signs out other sessions (`signOut({ scope: 'others' })`).
 - Password policy in Supabase settings: min length 10, require letters + digits. Leaked-password protection noted (Pro plan).
 - CAPTCHA: Cloudflare Turnstile via Supabase's built-in CAPTCHA protection, on sign-up, log-in and reset; off until keys exist.
-- Backend: `current_user` verifies the JWT (signature, `exp`, `aud`), requires `email_confirmed_at` claim/confirmed user, loads or creates the app profile row for `sub` on first request, rejects suspended users (403).
+- Backend: `current_user` verifies the JWT (signature, `exp`, `aud`) — an unconfirmed user cannot get a session at all, so no extra confirmation claim is checked — loads or creates the app profile row for `sub` on first request, rejects suspended users (403).
 - The `X-User-Id` demo identity and `/api/signup` are removed. Tests mint JWTs with a test key.
 
 ### Database (Supabase Postgres)
@@ -72,6 +72,16 @@ Tables (all `public`, RLS **enabled**, no policies; backend connects as the `pos
 - Money-moving actions (publish/hold, respond/pay, approve, reject, close/refund, insights charge/refund) run in one transaction with `SELECT … FOR UPDATE` on the balance/study row.
 - Migrations: numbered SQL files in `supabase/migrations/`, applied by `python -m app.migrate` (tracks applied files in `schema_migrations`).
 - Seed: `python -m app.seed_remote` creates demo Auth users through the Admin API (passwords from `.env`, never committed) and the demo studies/responses.
+
+### Decisions from the builder check (2026-11-10)
+
+- **Email (user):** Supabase's built-in email for the demo; teammates are added as Supabase team members so confirmation/reset emails reach them. A real sender (e.g. Resend with SPF/DKIM on an owned domain) is required before real students join; `SECURITY.md` lists it as a launch blocker.
+- **Plan (user):** Supabase Free for now. No backups/PITR or leaked-password check on Free; documented as launch blockers. Free projects pause after ~1 week idle: a pre-pitch check script confirms the project is up.
+- **Pitch (user):** recorded on the Supabase version. Build order with a cut line: (1) migrations + DB layer, (2) auth + consent + school gate, (3) port all routes + rate limits + headers, (4) frontend auth screens + cookie notice → **demo-ready line**; then (5) reports + admin, (6) export + delete, (7) CAPTCHA wiring, SECURITY.md, runbook.
+- **Account deletion (my call):** `txns` rows keep amounts; `user_id` replaced by an anonymous id through one `SECURITY DEFINER` function that is the only thing allowed past the append-only trigger. The user's studies are closed with refunds and kept with author shown as "Deleted user"; other students' responses to them are kept.
+- **Supabase settings (my call):** changed by the owner from a runbook checklist (`docs/supabase-runbook.md`); no management token shared.
+- **Hosting-dependent pieces (my call):** DB through the session pooler (port 5432); real client IP header configurable (`TRUSTED_PROXY_HEADER`); security headers set in FastAPI now and in the frontend host's config at deployment.
+- **Auth hook fallback:** if "Before User Created" isn't available on the plan, a `BEFORE INSERT` trigger on `auth.users` raising an exception enforces the same rules. Consent rows are written by an `AFTER INSERT` trigger on `auth.users`, not trusted from user-editable metadata later.
 
 ### Rate limits (backend, per user id, else per IP)
 
