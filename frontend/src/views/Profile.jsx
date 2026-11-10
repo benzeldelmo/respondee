@@ -45,8 +45,8 @@ export default function Profile() {
           <Step1Form profile={p} submitLabel="Save" onSaved={saved('Profile saved')} />
         </Section>
 
-        <Section title="Matching details" summary={p.more_done ? `${(p.traits || []).length} traits · ${(p.interests || []).length} interests` : 'Not added yet: +5 tokens when you do'}>
-          <Step2Form profile={p} submitLabel={p.more_done ? 'Save' : 'Save · +5 tokens'} onSaved={saved(p.more_done ? 'Saved' : '+5 tokens for your matching details')} />
+        <Section title="Matching details" summary={p.more_done ? `${(p.traits || []).length} traits · ${(p.interests || []).length} interests` : 'Not added yet'}>
+          <Step2Form profile={p} submitLabel="Save" onSaved={saved('Saved')} />
         </Section>
 
         {works && (

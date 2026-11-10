@@ -28,7 +28,7 @@ export default function Onboarding({ step = 1 }) {
           <>
             <div>
               <h1>Tell us about you</h1>
-              <p className="muted">Five quick answers so we can show you studies you qualify for. +5 tokens.</p>
+              <p className="muted">Five quick answers so we can show you studies you qualify for. Finish them for your welcome gift.</p>
             </div>
             <Step1Form
               profile={me.profile}
@@ -41,11 +41,11 @@ export default function Onboarding({ step = 1 }) {
           <>
             <div>
               <h1>Help us match you</h1>
-              <p className="muted">Optional. Pick what fits and more studies will find you. +5 tokens.</p>
+              <p className="muted">Optional. Pick what fits and more studies will find you.</p>
             </div>
             <Step2Form
               profile={me.profile}
-              submitLabel="Finish · +5 tokens"
+              submitLabel="Finish"
               onSaved={(u) => { setUser(u); finish(u) }}
               onSkip={() => finish(me)}
             />

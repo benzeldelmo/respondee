@@ -7,8 +7,8 @@ import { go } from '../router'
 const NAV = [['top', 'Home'], ['about', 'About'], ['how', 'How It Works'], ['faq', 'FAQs']]
 
 const STEPS = [
-  ['Create an account', 'Sign in with your university Google account. You start with 15 tokens.'],
-  ['Complete your background profile', 'Five quick answers: age, sex, city, program and year level. That earns you 5 more tokens.'],
+  ['Create an account', 'Sign in with your university account. Finish your background questions and get your welcome gift: 50 tokens for the first 10 students, 20 after that.'],
+  ['Complete your background profile', 'Five quick answers: age, sex, city, program and year level. This unlocks your welcome gift.'],
   ['Discover studies through AI matching', 'Your feed shows only studies you qualify for, ranked by your interests.'],
   ['Participate and earn tokens', 'Answer a study and the reward lands in your wallet right away.'],
   ['Publish your own research', 'Use your tokens as the budget for your own study and reach the right respondents.'],
@@ -35,7 +35,7 @@ const FAQS = [
   ['Can students from other schools see my study?', 'No. Each university is its own community, set by your school email. You only see and answer studies from your own schoolmates. Anyone can open a study\'s share link to read about it, but only students at your university can answer.'],
   ['Is Respondee free?', 'Yes. Joining and answering are free. Publishing a study uses tokens, which you earn by answering.'],
   ['How does AI matching work?', 'When you publish, AI reads your description of who can answer and turns it into criteria such as program, year level, age and student type. You confirm them, then the system checks each profile against them. AI suggests; it never decides on its own.'],
-  ['How do I earn tokens?', 'You get 15 tokens when you sign up, 5 when you finish your profile and 5 more for the optional matching details. After that, every valid response you submit pays the reward shown on the study.'],
+  ['How do I earn tokens?', 'When you finish your background questions you get a welcome gift: 50 tokens for the first 10 students, 20 for everyone after. After that, every valid response you submit pays the reward shown on the study.'],
   ['How can I publish my research?', 'Tap New study, write your post and abstract, describe who can answer, build your questions and set a token budget of at least 2 tokens per respondent.'],
   ['Can I both answer and publish research?', 'Yes. Every account does both. Many students answer studies to earn the tokens for their own thesis.'],
   ['Are my personal information and responses protected?', 'Researchers see your answers and whether you match their criteria, not your name. Sensitive questions are only asked when a study needs them, and researchers never see those answers. Read our Privacy Policy for the details.'],

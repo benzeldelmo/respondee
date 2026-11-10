@@ -89,7 +89,7 @@ export default function SignUp() {
         <a className="logo" href="#/welcome" style={{ padding: 0 }}>respondee</a>
         <div>
           <h1>Sign up or log in</h1>
-          <p className="muted">Use your university Google account. New here? You get 15 tokens to start.</p>
+          <p className="muted">Use your university Google account. New here? Finish your background questions to get your welcome gift.</p>
         </div>
 
         {config?.google_client_id && (

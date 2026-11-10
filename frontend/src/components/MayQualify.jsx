@@ -42,7 +42,7 @@ export default function MayQualify({ onAnswered }) {
         <div className="may-qualify__body">
           {data.groups.map((g) => (
             <div key={g} className="may-qualify__q">
-              {g === 'more' && <Step2Form profile={me.profile} only={['traits', 'languages']} submitLabel="Save · +5 tokens" onSaved={(u) => answered(u, '+5 tokens for your matching details')} />}
+              {g === 'more' && <Step2Form profile={me.profile} only={['traits', 'languages']} submitLabel="Save" onSaved={(u) => answered(u, 'Saved')} />}
               {g === 'employment' && <EmploymentForm profile={me.profile} onSaved={(u) => answered(u)} />}
               {g.startsWith('private:') && <PrivateQuestion field={g.slice(8)} study={studyFor(g)} onSaved={(u) => answered(u)} />}
             </div>
