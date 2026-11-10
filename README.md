@@ -26,7 +26,7 @@ Settings in `backend/.env`:
 | Variable | What it does |
 |---|---|
 | `GEMINI_API_KEY` | Gemini key for the two AI features. Without it the app runs and the AI buttons say AI is unavailable (no tokens charged). |
-| `GEMINI_MODEL` | Defaults to `gemini-2.5-flash`. |
+| `GEMINI_MODEL` | Defaults to `gemini-3.5-flash`. |
 | `GOOGLE_CLIENT_ID` | OAuth Client ID for Sign in with Google (Google Cloud Console → Credentials → OAuth client ID → Web application; Authorized JavaScript origin `http://localhost:5173`). Empty = demo mode. |
 | `RESPONDEE_OPEN_SCHOOLS` | Email domains allowed to sign up, comma-separated. Default `batstate-u.edu.ph`. |
 | `RESPONDEE_DEV_AUTH` | `1` keeps demo sign-in (email form, demo researcher) on even when Google is configured. |

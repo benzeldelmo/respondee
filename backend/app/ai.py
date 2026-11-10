@@ -49,14 +49,29 @@ def _client():
     return genai.Client(api_key=key)
 
 
+_RETRYABLE = ("503", "UNAVAILABLE", "429", "RESOURCE_EXHAUSTED")
+
+
+def _generate(**kwargs):
+    """Call Gemini, retrying twice on overload or rate-limit errors (free tier spikes)."""
+    import time
+    client = _client()  # keep a reference: the SDK closes an unreferenced client mid-request
+    for attempt in range(3):
+        try:
+            return client.models.generate_content(model=_model(), **kwargs)
+        except Exception as e:
+            if attempt == 2 or not any(code in str(e) for code in _RETRYABLE):
+                raise
+            time.sleep(2 * (attempt + 1))
+
+
 def _model() -> str:
-    return os.environ.get("GEMINI_MODEL", "gemini-2.5-flash")
+    return os.environ.get("GEMINI_MODEL", "gemini-3.5-flash")
 
 
 def parse_eligibility(text: str) -> dict:
     try:
-        resp = _client().models.generate_content(
-            model=_model(),
+        resp = _generate(
             contents=PARSE_PROMPT.format(text=text, fields=json.dumps(FIELDS), traits=json.dumps(TRAITS),
                                         languages=json.dumps(LANGUAGES), sensitive=json.dumps(SENSITIVE)),
             config={"response_mime_type": "application/json"},
@@ -91,8 +106,8 @@ def parse_eligibility(text: str) -> dict:
 
 def summarize(payload: dict) -> str:
     try:
-        resp = _client().models.generate_content(
-            model=_model(), contents=SUMMARY_PROMPT.format(payload=json.dumps(payload, indent=1))
+        resp = _generate(
+            contents=SUMMARY_PROMPT.format(payload=json.dumps(payload, indent=1))
         )
         text = (resp.text or "").strip()
     except AIError:
