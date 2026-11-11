@@ -630,6 +630,8 @@ def create_app(seed: bool = True) -> FastAPI:
         study = own_study(study_id, user)
         buf = io.StringIO()
         w = csv.writer(buf)
+        if study.stimuli:  # what respondents rated; only written when there is something to name
+            w.writerow([csv_cell("Stimuli: " + "; ".join(s["name"] for s in study.stimuli))])
         w.writerow(["Respondent", "Submitted", "Status", "Sample", "Duration (s)", "Flags"]
                    + [f"{i + 1}. {q.text}" for i, q in enumerate(study.questions)])
         for r in export_rows(study):

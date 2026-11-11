@@ -1,7 +1,10 @@
-import { ArrowLeft, Sparkles } from 'lucide-react'
+import { ArrowLeft, FileText, Image, Sheet, Sparkles, Users } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { api } from '../api'
+import { api, download, saveBlob } from '../api'
+import { drawSummaryImage } from '../components/summaryImage'
 import { useApp } from '../app-context'
+import QuestionStats from '../components/QuestionStats'
+import StimulusGallery from '../components/StimulusGallery'
 import SimpleMarkdown from '../components/SimpleMarkdown'
 
 export default function Results({ id }) {
@@ -10,8 +13,26 @@ export default function Results({ id }) {
   const [error, setError] = useState('')
   const [ai, setAi] = useState({ stage: 'idle', text: '', error: '' }) // idle | confirm | busy | done
   const [reviewing, setReviewing] = useState(null)
+  const [exporting, setExporting] = useState('')
 
-  const load = () => api(`/studies/${id}/results`).then(setData).catch((e) => setError(e.message))
+  async function exportFile(kind) {
+    setExporting(kind)
+    try {
+      const slug = data.study.title.replace(/[^\w]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'study'
+      if (kind === 'csv') await download(`/studies/${id}/export.csv`, `respondee-${slug}-responses.csv`)
+      else saveBlob(await drawSummaryImage(await api(`/studies/${id}/export`)), `respondee-${slug}-summary.png`)
+    } catch (e) {
+      toast(e.message)
+    } finally {
+      setExporting('')
+    }
+  }
+
+  const load = () => api(`/studies/${id}/results`).then((d) => {
+    setData(d)
+    // Show the last AI interpretation again instead of charging for a new one
+    if (d.insight) setAi((a) => (a.text ? a : { stage: 'done', text: d.insight, error: '' }))
+  }).catch((e) => setError(e.message))
   useEffect(() => { load() }, [id])
 
   async function review(rid, verb) {
@@ -67,6 +88,8 @@ export default function Results({ id }) {
           {data.has_sample && <p className="hint" style={{ marginTop: 4 }}>Seeded demo responses, not real students.</p>}
         </div>
 
+        <StimulusGallery items={study.stimuli} />
+
         <div className="row2">
           <div className="panel"><div className="stat-big num">{counted}<span className="muted" style={{ fontSize: 18 }}> / {study.required_respondents}</span></div><p className="muted">responses counted</p></div>
           <div className="panel"><div className="stat-big num">{flagged.length}</div><p className="muted">need your review</p></div>
@@ -89,29 +112,24 @@ export default function Results({ id }) {
           </section>
         )}
 
+        <section className="section" aria-labelledby="export-title">
+          <h2 id="export-title">Export</h2>
+          <p className="hint">Respondents are numbered, never named. PDFs open a print view: choose "Save as PDF".</p>
+          <div className="export-grid">
+            <a className="export-btn" href={`#/print/${id}?mode=summary`}><FileText size={20} aria-hidden="true" /><span><b>Summary report</b><span>PDF · charts, counts, AI interpretation</span></span></a>
+            <a className="export-btn" href={`#/print/${id}?mode=responses`}><Users size={20} aria-hidden="true" /><span><b>Answer sheets</b><span>PDF · one page per respondent</span></span></a>
+            <button className="export-btn" aria-busy={exporting === 'csv'} disabled={!!exporting} onClick={() => exportFile('csv')}><Sheet size={20} aria-hidden="true" /><span><b>Spreadsheet</b><span>CSV · for Excel, SPSS, Sheets</span></span></button>
+            <button className="export-btn" aria-busy={exporting === 'png'} disabled={!!exporting} onClick={() => exportFile('png')}><Image size={20} aria-hidden="true" /><span><b>Summary image</b><span>PNG · for slides and chats</span></span></button>
+          </div>
+        </section>
+
         <section className="section">
           <h2>Responses by question</h2>
           <p className="hint">Computed from {counted} counted responses. Flagged and rejected responses are left out.</p>
           {stats.map((q, i) => (
             <div key={q.id} className="panel" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
               <p style={{ fontWeight: 700 }}>{i + 1}. {q.text}</p>
-              {q.type === 'text' ? (
-                <ul style={{ paddingLeft: 18, display: 'flex', flexDirection: 'column', gap: 6 }}>
-                  {q.answers.slice(0, 8).map((a, j) => <li key={j}>{a}</li>)}
-                  {q.answers.length > 8 && <li className="muted">and {q.answers.length - 8} more</li>}
-                </ul>
-              ) : (
-                <>
-                  {Object.entries(q.counts).map(([opt, c]) => (
-                    <div key={opt} className="bar-row">
-                      <span>{q.type === 'likert' ? `${opt} ${opt === '1' ? '· Strongly disagree' : opt === '5' ? '· Strongly agree' : ''}` : opt}</span>
-                      <div className="bar" aria-hidden="true"><i style={{ width: `${q.percents[opt]}%` }} /></div>
-                      <span className="num" style={{ textAlign: 'right' }}>{c} · {q.percents[opt]}%</span>
-                    </div>
-                  ))}
-                  {q.type === 'likert' && q.mean != null && <p className="num"><b>Weighted mean {q.mean.toFixed(2)}</b> <span className="muted">of 5</span></p>}
-                </>
-              )}
+              <QuestionStats s={q} />
             </div>
           ))}
         </section>
