@@ -1,18 +1,33 @@
+from datetime import date, timedelta
+
 import pytest
 from fastapi.testclient import TestClient
 
 from app.main import create_app
 from app.store import Question, Study
 
+def years_ago(n: int, days: int = 0) -> str:
+    """ISO date n years (and `days` more days) before today; Feb 29 falls back to Feb 28."""
+    t = date.today()
+    try:
+        d = t.replace(year=t.year - n)
+    except ValueError:
+        d = t.replace(year=t.year - n, day=28)
+    return (d - timedelta(days=days)).isoformat()
+
+
+CICS = "College of Informatics and Computing Sciences"
+# Step-1 request body. `age` and `program_field` are what the server stores; the API ignores them on input,
+# and unit tests of stored profiles (matching, tags) read them.
 DEFAULT_PROFILE = {
-    "age": 20,
+    "birth_date": years_ago(20, days=30),
     "sex": "F",
-    "city": "Batangas City",
-    "province": "Batangas",
-    "region": "CALABARZON",
+    "campus": "Alangilan",
+    "college": CICS,
     "program": "BS Information Technology",
-    "program_field": "Information Technology",
     "year_level": 3,
+    "age": 20,
+    "program_field": "Information Technology",
 }
 
 MORE = {
@@ -31,8 +46,9 @@ ANY = {"courses": [], "year_levels": [], "age_min": None, "age_max": None, "sex"
 @pytest.fixture(autouse=True)
 def _env(monkeypatch):
     monkeypatch.setenv("RESPONDEE_DEV_AUTH", "1")
+    monkeypatch.setenv("RESPONDEE_LIVE_AI", "1")  # existing AI tests exercise the live path; demo tests clear it
     monkeypatch.delenv("GOOGLE_CLIENT_ID", raising=False)
-    monkeypatch.delenv("RESPONDEE_OPEN_SCHOOLS", raising=False)
+    monkeypatch.setenv("RESPONDEE_ADMIN_EMAILS", "boss@g.batstate-u.edu.ph, Chief@up.edu.ph")
 
 
 @pytest.fixture

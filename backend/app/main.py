@@ -14,7 +14,7 @@ from fastapi.responses import Response as RawResponse
 from starlette.concurrency import run_in_threadpool
 from pydantic import BaseModel, Field, field_validator
 
-from . import admin, ads, ai, analysis, passwords, questions as qtypes, universities, auth, communities, matching, profile as prof, quality, stimuli, tokens
+from . import admin, ads, ai, ai_demo, analysis, passwords, questions as qtypes, universities, auth, communities, matching, profile as prof, quality, stimuli, tokens
 from .store import Comment, ContactMessage, Report, UniversityRequest, Question, Response, Store, Study, User
 
 load_dotenv()
@@ -192,6 +192,11 @@ class CommentIn(BaseModel):
 
 INSIGHT_COST = 3
 AI_DOWN = "AI service unavailable, enter criteria manually"
+
+
+def live_ai() -> bool:
+    """Real Gemini calls only when RESPONDEE_LIVE_AI=1; the demo returns fixed output."""
+    return os.environ.get("RESPONDEE_LIVE_AI") == "1"
 
 
 def user_out(u: User) -> dict:
@@ -555,6 +560,8 @@ def create_app(seed: bool = True) -> FastAPI:
 
     @app.post("/api/eligibility/parse")
     def parse_eligibility(body: TextIn, user: User = Depends(current_user)):
+        if not live_ai():
+            return ai_demo.criteria()
         try:
             return ai.parse_eligibility(body.text)
         except ai.AIError:
@@ -566,6 +573,8 @@ def create_app(seed: bool = True) -> FastAPI:
     async def import_questions(file: UploadFile | None = File(None), text: str = Form(""),
                                user: User = Depends(current_user)):
         """Draft a questionnaire from a PDF or pasted text. Nothing is saved: the researcher reviews it first."""
+        if not live_ai():
+            return ai_demo.questions()
         data = None
         if file is not None:
             data = await file.read(IMPORT_MAX + 1)
@@ -763,6 +772,9 @@ def create_app(seed: bool = True) -> FastAPI:
     @app.post("/api/studies/{study_id}/insights")
     def insights(study_id: str, user: User = Depends(current_user)):
         study = own_study(study_id, user)
+        if not live_ai():
+            study.insight = ai_demo.summary()
+            return {"summary": study.insight, "cost": 0, "demo": True}
         try:
             tokens.debit(store, user.id, INSIGHT_COST, "ai", f"AI insights: {study.title}")
         except tokens.InsufficientTokens as e:
