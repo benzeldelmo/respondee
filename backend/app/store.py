@@ -21,6 +21,7 @@ class User:
     bio: str = ""
     settings: dict = field(default_factory=lambda: dict(DEFAULT_SETTINGS))
     suspended: bool = False
+    password_hash: str | None = None  # scrypt hash; see passwords.py. None for Google-only accounts
 
 
 @dataclass
@@ -150,6 +151,7 @@ class Store:
         self.ad_starts: dict[tuple[str, str], float] = {}  # (ad id, user id) -> start time
         self.ad_claims: set[tuple[str, str, int]] = set()  # (user id, ad id, day)
         self.sessions: dict[str, str] = {}  # token -> user id
+        self.reset_tokens: dict[str, dict] = {}  # reset token -> {user_id, expires_at, used}; see passwords.py
         self.contacts: dict[str, ContactMessage] = {}
         self.universities: dict[str, dict] = {}  # admin-approved, same shape as universities.STATIC entries
         self.uni_requests: dict[str, UniversityRequest] = {}
