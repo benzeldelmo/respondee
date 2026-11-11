@@ -7,9 +7,11 @@
     "dev": "vite",
     "build": "vite build",
     "lint": "oxlint",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "contrast": "node scripts/contrast-audit.mjs"
   },
   "dependencies": {
+    "@google/model-viewer": "4.4.0",
     "lucide-react": "^1.70.0",
     "qrcode": "^1.5.4",
     "react": "^19.3.1",

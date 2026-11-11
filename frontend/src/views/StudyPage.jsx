@@ -2,6 +2,9 @@ import { ArrowLeft, CheckCircle2, Clock } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { api } from '../api'
 import { useApp } from '../app-context'
+import QuestionInput from '../components/QuestionInput'
+import StimulusGallery from '../components/StimulusGallery'
+import { isAnswered, isBlank } from '../data/questionTypes'
 import Comments from '../components/Comments'
 import { EmploymentForm, PrivateQuestion, Step2Form } from '../components/ProfileForms'
 import StudyPost from '../components/StudyPost'
@@ -45,7 +48,11 @@ export default function StudyPage({ id }) {
     setBusy(true)
     setSubmitError('')
     try {
-      const r = await api(`/studies/${id}/responses`, { method: 'POST', body: { answers } })
+      // Trim text and leave out skipped optional questions
+      const clean = Object.fromEntries(Object.entries(answers)
+        .map(([k, v]) => [k, typeof v === 'string' ? v.trim() : v])
+        .filter(([, v]) => !isBlank(v)))
+      const r = await api(`/studies/${id}/responses`, { method: 'POST', body: { answers: clean } })
       setResult(r)
       setStage('done')
       await refreshMe()
@@ -76,12 +83,8 @@ export default function StudyPage({ id }) {
   if (!study) return <>{header}<div className="skeleton" style={{ height: 320, margin: 16 }} /></>
 
   const own = study.owner_id === me.id
-  const isAnswered = (q) => {
-    const v = answers[q.id]
-    return q.type === 'text' ? typeof v === 'string' && !!v.trim() : v !== undefined
-  }
-  const answeredCount = study.questions.filter(isAnswered).length
-  const answeredAll = answeredCount === study.questions.length
+  const answeredCount = study.questions.filter((q) => isAnswered(q, answers[q.id])).length
+  const answeredAll = study.questions.every((q) => !q.required || isAnswered(q, answers[q.id]))
   const closed = study.status !== 'open' || study.post.answered_count >= study.required_respondents
   const action = own
     ? <a className="btn btn-dark btn-sm" href={`#/results/${study.id}`}>View results</a>
@@ -138,6 +141,8 @@ export default function StudyPage({ id }) {
           </section>
         )}
 
+        {stage === 'answering' && <StimulusGallery items={study.stimuli} />}
+
         {stage === 'answering' && (
           <form className="section" onSubmit={submit} style={{ gap: 28 }}>
             <div className="q-progress" aria-live="polite">
@@ -145,11 +150,11 @@ export default function StudyPage({ id }) {
               <span className="num">{answeredCount} of {study.questions.length} answered</span>
             </div>
             {study.questions.map((q, i) => (
-              <Question key={q.id} n={i + 1} q={q} value={answers[q.id]} onChange={(v) => setAnswers({ ...answers, [q.id]: v })} />
+              <QuestionInput key={q.id} n={i + 1} q={q} value={answers[q.id]} onChange={(v) => setAnswers({ ...answers, [q.id]: v })} />
             ))}
             {submitError && <p className="error" role="alert">{submitError}</p>}
             <button className="btn btn-brand btn-block" disabled={!answeredAll || busy} aria-busy={busy}>Submit answers</button>
-            {!answeredAll && <p className="hint" style={{ textAlign: 'center' }}>{study.questions.length - answeredCount === 1 ? '1 question left' : `${study.questions.length - answeredCount} questions left`}</p>}
+            {!answeredAll && (() => { const left = study.questions.filter((q) => q.required && !isAnswered(q, answers[q.id])).length; return <p className="hint" style={{ textAlign: 'center' }}>{left === 1 ? '1 required question left' : `${left} required questions left`}</p> })()}
           </form>
         )}
 
@@ -167,32 +172,5 @@ export default function StudyPage({ id }) {
         <div className="section"><Comments studyId={study.id} /></div>
       </div>
     </>
-  )
-}
-
-function Question({ n, q, value, onChange }) {
-  const name = `q-${q.id}`
-  return (
-    <fieldset className="question" style={{ border: 0, padding: 0 }}>
-      <legend className="qtext" style={{ marginBottom: 10 }}>{n}. {q.text}</legend>
-      {q.type === 'mc' && q.options.map((o) => (
-        <label key={o} className="radio">
-          <input type="radio" name={name} checked={value === o} onChange={() => onChange(o)} /> {o}
-        </label>
-      ))}
-      {q.type === 'likert' && (
-        <>
-          <div className="likert">
-            {[1, 2, 3, 4, 5].map((v) => (
-              <button type="button" key={v} aria-pressed={value === v} aria-label={`${v} of 5`} onClick={() => onChange(v)}>{v}</button>
-            ))}
-          </div>
-          <div className="likert-ends"><span>Strongly disagree</span><span>Strongly agree</span></div>
-        </>
-      )}
-      {q.type === 'text' && (
-        <textarea className="textarea" value={value || ''} maxLength={2000} onChange={(e) => onChange(e.target.value)} aria-label={q.text} />
-      )}
-    </fieldset>
   )
 }
