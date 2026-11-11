@@ -1,15 +1,18 @@
-import { Plus, Sparkles, Trash2 } from 'lucide-react'
+import { Plus, Sparkles } from 'lucide-react'
 import { useState } from 'react'
+import StimulusPicker from '../components/StimulusPicker'
 import { api } from '../api'
 import { useApp } from '../app-context'
 import { FIELDS as CATEGORIES } from '../data/fields'
 import { LEVELS, SENSITIVE, SENSITIVE_LABEL, TRAITS } from '../data/profile'
+import QuestionEditor from '../components/QuestionEditor'
+import QuestionImport from '../components/QuestionImport'
 import StudyPost from '../components/StudyPost'
+import { QTYPE, QTYPES, draftError, estSeconds, newQuestion } from '../data/questionTypes'
 import { go } from '../router'
 
 const EMPTY_CRIT = { courses: [], year_levels: [], age_min: null, age_max: null, sex: [], programs: [], levels: [], traits_any: [], employed: null, languages_any: [], public_only: null, sensitive: {} }
-const NEW_Q = { mc: { type: 'mc', text: '', options: ['', ''] }, likert: { type: 'likert', text: '' }, text: { type: 'text', text: '' } }
-const Q_LABEL = { mc: 'Multiple choice', likert: 'Likert 1–5', text: 'Short answer' }
+const QUICK_ADD = ['mc', 'checkbox', 'likert', 'scale', 'text', 'paragraph']
 
 export default function CreateStudy() {
   const { me, refreshMe, toast } = useApp()
@@ -20,7 +23,9 @@ export default function CreateStudy() {
   })
   const [crit, setCrit] = useState(EMPTY_CRIT)
   const [aiState, setAiState] = useState({ busy: false, error: '', done: false })
-  const [questions, setQuestions] = useState([{ ...NEW_Q.likert }])
+  const [questions, setQuestions] = useState([newQuestion('likert')])
+  const [stimuli, setStimuli] = useState([])
+  const [addOpen, setAddOpen] = useState(false)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value })
@@ -40,18 +45,26 @@ export default function CreateStudy() {
     }
   }
 
-  const updQ = (i, patch) => setQuestions(questions.map((q, j) => (j === i ? { ...q, ...patch } : q)))
+  const setQ = (i, q) => setQuestions(questions.map((x, j) => (j === i ? q : x)))
+  const moveQ = (i, d) => { const next = [...questions]; [next[i], next[i + d]] = [next[i + d], next[i]]; setQuestions(next) }
+  function useDraft(draft) {
+    const blank = questions.every((q) => !q.text.trim())
+    if (!blank && !confirm(`Replace your ${questions.length} question(s) with the ${draft.questions.length} imported ones?`)) return
+    setQuestions(draft.questions.map((q) => ({ ...newQuestion(q.type), ...q })))
+    if (draft.title && !f.title.trim()) setF((x) => ({ ...x, title: draft.title }))
+    toast(`Imported ${draft.questions.length} questions. Check each one before publishing.`)
+  }
   const toggleIn = (k, v) => setCrit({ ...crit, [k]: crit[k].includes(v) ? crit[k].filter((x) => x !== v) : [...crit[k], v] })
 
   const ready = f.title.trim() && f.abstract.trim() && f.deadline && req > 0 && !budgetErr &&
-    questions.length && questions.every((q) => q.text.trim() && (q.type !== 'mc' || q.options.filter((o) => o.trim()).length >= 2))
+    questions.length && questions.every((q) => !draftError(q))
 
   async function publish(e) {
     e.preventDefault()
     setBusy(true)
     setError('')
     try {
-      await api('/studies', { method: 'POST', body: { ...f, required_respondents: req, budget, criteria: crit, questions } })
+      await api('/studies', { method: 'POST', body: { ...f, required_respondents: req, budget, criteria: crit, questions, stimuli } })
       await refreshMe()
       toast(`Published. ${budget} tokens are held for respondents.`)
       go('/my')
@@ -64,7 +77,7 @@ export default function CreateStudy() {
 
   const preview = {
     id: 'preview', title: f.title, category: f.category, deadline: f.deadline, criteria: crit,
-    required_respondents: req || 1, reward, est_minutes: Math.max(1, Math.ceil(questions.reduce((s, q) => s + (q.type === 'text' ? 30 : 15), 0) / 60)),
+    required_respondents: req || 1, reward, est_minutes: Math.max(1, Math.ceil(questions.reduce((s, q) => s + estSeconds(q), 0) / 60)),
     post: { author: { name: me.name, program: me.profile?.program || '' }, caption: f.caption, created_at: Date.now() / 1000, heart_count: 0, hearted: false, comment_count: 0, answered_count: 0 },
   }
 
@@ -172,29 +185,30 @@ export default function CreateStudy() {
           </details>
         </div>
 
+        <StimulusPicker value={stimuli} onChange={setStimuli} />
+
         <div className="section">
           <h2>Questions</h2>
+          <QuestionImport onDraft={useDraft} />
           {questions.map((q, i) => (
-            <div key={i} className="panel" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                <span className="chip chip-cat">{i + 1}. {Q_LABEL[q.type]}</span>
-                <button type="button" className="icon-btn" aria-label={`Remove question ${i + 1}`} onClick={() => setQuestions(questions.filter((_, j) => j !== i))}><Trash2 size={18} aria-hidden="true" /></button>
-              </div>
-              <label className="sr-only" htmlFor={`q${i}`}>Question {i + 1}</label>
-              <input id={`q${i}`} className="input" placeholder="Question" value={q.text} onChange={(e) => updQ(i, { text: e.target.value })} />
-              {q.type === 'mc' && (
-                <>
-                  <label className="sr-only" htmlFor={`o${i}`}>Options</label>
-                  <textarea id={`o${i}`} className="textarea" placeholder="One option per line" value={q.options.join('\n')} onChange={(e) => updQ(i, { options: e.target.value.split('\n') })} />
-                </>
-              )}
-            </div>
+            <QuestionEditor key={i} q={q} i={i} count={questions.length} onChange={(x) => setQ(i, x)}
+              onRemove={() => setQuestions(questions.filter((_, j) => j !== i))} onMove={(d) => moveQ(i, d)}
+              onDuplicate={() => setQuestions([...questions.slice(0, i + 1), { ...q, options: [...q.options], rows: [...q.rows] }, ...questions.slice(i + 1)])} />
           ))}
-          <div className="chips">
-            {Object.keys(NEW_Q).map((t) => (
-              <button type="button" key={t} className="btn btn-ghost btn-sm" onClick={() => setQuestions([...questions, { ...NEW_Q[t] }])}><Plus size={16} aria-hidden="true" /> {Q_LABEL[t]}</button>
-            ))}
+          <div className="qadd">
+            {QUICK_ADD.map((t) => {
+              const Icon = QTYPE[t].icon
+              return <button type="button" key={t} className="btn btn-ghost btn-sm" onClick={() => setQuestions([...questions, newQuestion(t)])}><Icon size={16} aria-hidden="true" /> {QTYPE[t].label}</button>
+            })}
+            <button type="button" className="btn btn-ghost btn-sm" aria-expanded={addOpen} onClick={() => setAddOpen(!addOpen)}><Plus size={16} aria-hidden="true" /> More types</button>
           </div>
+          {addOpen && (
+            <div className="qadd qadd--more">
+              {QTYPES.filter((t) => !QUICK_ADD.includes(t.type)).map(({ type, label, icon: Icon }) => (
+                <button type="button" key={type} className="btn btn-ghost btn-sm" onClick={() => { setQuestions([...questions, newQuestion(type)]); setAddOpen(false) }}><Icon size={16} aria-hidden="true" /> {label}</button>
+              ))}
+            </div>
+          )}
         </div>
 
         <div className="section">
