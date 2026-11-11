@@ -1,13 +1,20 @@
+import base64
+import csv
+import io
+import re
 import time
 from dataclasses import asdict
+from datetime import datetime, timedelta, timezone
 from typing import Literal
 
 from dotenv import load_dotenv
-from fastapi import Depends, FastAPI, HTTPException, Request
-from pydantic import BaseModel, Field
+from fastapi import Depends, FastAPI, File, Form, HTTPException, Request, UploadFile
+from fastapi.responses import Response as RawResponse
+from starlette.concurrency import run_in_threadpool
+from pydantic import BaseModel, Field, field_validator
 
-from . import ai, analysis, auth, communities, matching, profile as prof, quality, tokens
-from .store import Comment, ContactMessage, Question, Response, Store, Study, User
+from . import admin, ads, ai, analysis, questions as qtypes, universities, auth, communities, matching, profile as prof, quality, stimuli, tokens
+from .store import Comment, ContactMessage, Report, UniversityRequest, Question, Response, Store, Study, User
 
 load_dotenv()
 
@@ -25,6 +32,58 @@ class ContactIn(BaseModel):
     message: str = Field(min_length=10, max_length=2000)
 
 
+class LookupIn(BaseModel):
+    email: str = Field(max_length=200)
+
+
+class UniRequestIn(BaseModel):
+    email: str = Field(max_length=200)
+    university_name: str = Field(min_length=2, max_length=160)
+    note: str = Field("", max_length=500)
+
+
+class ReportIn(BaseModel):
+    kind: Literal["study", "comment"]
+    target_id: str = Field(min_length=1, max_length=40)
+    reason: Literal["spam", "inappropriate", "misleading", "other"]
+    note: str = Field("", max_length=500)
+
+
+class SettingsIn(BaseModel):
+    theme: Literal["system", "light", "dark"] | None = None
+    celebrations: bool | None = None
+    reduce_motion: bool | None = None
+
+
+class AccountIn(BaseModel):
+    name: str | None = Field(None, max_length=80)
+    bio: str | None = Field(None, max_length=160)
+
+    @field_validator("name")
+    @classmethod
+    def name_not_blank(cls, v):
+        if v is not None and not v.strip():
+            raise ValueError("Name can't be empty")
+        return v.strip() if v else v
+
+
+class PhotoIn(BaseModel):
+    data_url: str = Field(max_length=700_000)
+
+
+PHOTO_RE = re.compile(r"^data:image/(png|jpeg|webp);base64,([A-Za-z0-9+/=]+)$")
+PHOTO_MAX = 400_000  # bytes after decoding; the app resizes to 256 px before upload
+MAGIC = {"png": lambda b: b.startswith(b"\x89PNG"), "jpeg": lambda b: b.startswith(b"\xff\xd8"),
+         "webp": lambda b: b[:4] == b"RIFF" and b[8:12] == b"WEBP"}
+PH = timezone(timedelta(hours=8))
+
+
+def csv_cell(v) -> str:
+    """Text a spreadsheet won't run as a formula."""
+    s = "" if v is None else str(v)
+    return "'" + s if s[:1] in ("=", "+", "-", "@", "\t", "\r") else s
+
+
 class GoogleIn(BaseModel):
     credential: str = Field(min_length=1)
 
@@ -34,9 +93,30 @@ class TextIn(BaseModel):
 
 
 class QuestionIn(BaseModel):
-    type: Literal["mc", "likert", "text"]
+    type: Literal["text", "paragraph", "mc", "checkbox", "dropdown", "likert", "scale", "rating",
+                  "mc_grid", "checkbox_grid", "date", "time"]
     text: str = Field(min_length=1, max_length=300)
-    options: list[str] = []
+    description: str = Field("", max_length=500)
+    required: bool = True
+    options: list[str] = Field([], max_length=30)
+    rows: list[str] = Field([], max_length=20)
+    scale_min: int = 1
+    scale_max: int = 5
+    min_label: str = Field("", max_length=40)
+    max_label: str = Field("", max_length=40)
+    allow_other: bool = False
+
+    def to_question(self, qid: str) -> Question:
+        clean = lambda xs: list(dict.fromkeys(x.strip()[:120] for x in xs if x.strip()))  # noqa: E731
+        t = self.type
+        return Question(
+            id=qid, type=t, text=self.text.strip(), description=self.description.strip(), required=self.required,
+            options=clean(self.options) if t in qtypes.CHOICE + qtypes.GRID else [],
+            rows=clean(self.rows) if t in qtypes.GRID else [],
+            scale_min=self.scale_min if t == "scale" else 1, scale_max=self.scale_max if t == "scale" else 5,
+            min_label=self.min_label.strip() if t == "scale" else "", max_label=self.max_label.strip() if t == "scale" else "",
+            allow_other=self.allow_other if t == "mc" else False,
+        )
 
 
 class CriteriaIn(BaseModel):
@@ -61,6 +141,12 @@ class PrivateIn(BaseModel):
     consent: bool
 
 
+class StimulusIn(BaseModel):
+    kind: Literal["photo", "model"]
+    name: str = Field(min_length=1, max_length=120)
+    data_url: str = Field(max_length=7_000_000)
+
+
 class StudyIn(BaseModel):
     title: str = Field(min_length=1, max_length=150)
     abstract: str = Field(min_length=1, max_length=3000)
@@ -72,10 +158,11 @@ class StudyIn(BaseModel):
     criteria: CriteriaIn = CriteriaIn()
     caption: str = Field(default="", max_length=500)
     questions: list[QuestionIn] = Field(min_length=1, max_length=50)
+    stimuli: list[StimulusIn] = Field([], max_length=6)
 
 
 class AnswersIn(BaseModel):
-    answers: dict[str, int | str]
+    answers: dict[str, int | str | list[str] | dict[str, str | list[str]] | None]
 
 
 class CommentIn(BaseModel):
@@ -90,7 +177,9 @@ def user_out(u: User) -> dict:
     school = communities.school_info(u.community)
     out = {"id": u.id, "email": u.email, "name": u.name, "balance": u.balance, "profile": u.profile,
            "community": u.community, "community_name": school["name"], "derived": None, "tags": [],
-           "private_fields": sorted(u.private)}
+           "private_fields": sorted(u.private), "photo": u.photo, "bio": u.bio, "settings": u.settings,
+           "university": {"name": school["full_name"], "short": school["short"], "logo": school["logo"]},
+           "is_admin": auth.is_admin(u)}
     if u.profile:
         out["derived"] = prof.derived(u.profile, u.community)
         out["tags"] = prof.tags(u.profile, u.community)
@@ -100,6 +189,8 @@ def user_out(u: User) -> dict:
 def create_app(seed: bool = True) -> FastAPI:
     app = FastAPI(title="Respondee demo")
     app.state.store = store = Store()
+    universities.bind(store)
+    ads.seed(store)
 
     def current_user(request: Request) -> User:
         header = request.headers.get("Authorization", "")
@@ -109,6 +200,8 @@ def create_app(seed: bool = True) -> FastAPI:
         user = store.users.get(uid or "")
         if not user:
             raise HTTPException(401, "Sign in first")
+        if user.suspended:
+            raise HTTPException(403, "Your account is suspended. Contact support if you think this is a mistake.")
         return user
 
     def start_session(user: User) -> dict:
@@ -140,13 +233,13 @@ def create_app(seed: bool = True) -> FastAPI:
             raise HTTPException(400, "Your Google account email isn't verified.")
         err = communities.signup_error(email)
         if err:
-            raise HTTPException(400, err)
+            raise HTTPException(*err)
         return start_session(find_or_create(email, str(claims.get("name", ""))))
 
     @app.get("/api/public/invites/{token}")
     def public_invite(token: str):
         study = next((s for s in store.studies.values() if s.invite_token == token), None)
-        if not study:
+        if not study or study.hidden:
             raise HTTPException(404, "This invite link isn't valid.")
         owner = store.users.get(study.owner_id)
         answered = matching.answered_count(store, study.id)
@@ -158,7 +251,8 @@ def create_app(seed: bool = True) -> FastAPI:
             "status": study.status, "full": answered >= study.required_respondents,
             "community": study.community, "community_name": communities.school_info(study.community)["name"],
             "author": {"name": owner.name if owner else "Unknown",
-                       "program": (owner.profile or {}).get("program", "") if owner else ""},
+                       "program": (owner.profile or {}).get("program", "") if owner else "",
+                       "photo": owner.photo if owner else None},
             "caption": study.caption,
         }
 
@@ -175,6 +269,30 @@ def create_app(seed: bool = True) -> FastAPI:
         store.sessions.pop(header[7:], None)
         return {"ok": True}
 
+    @app.post("/api/universities/lookup")
+    def lookup_university(body: LookupIn):
+        community = communities.community_of(body.email)
+        if not community:
+            raise HTTPException(400, communities.NOT_UNIVERSITY)
+        entry = universities.find(store, community)
+        if not entry:
+            return {"recognized": False, "domain": community, "name": None, "short": None, "logo": None}
+        return {"recognized": True, "domain": community, "name": entry["name"], "short": entry["short"], "logo": entry["logo"]}
+
+    @app.post("/api/university-requests")
+    def request_university(body: UniRequestIn):
+        email = body.email.strip().lower()
+        community = communities.community_of(email)
+        if not community:
+            raise HTTPException(400, communities.NOT_UNIVERSITY)
+        if universities.find(store, community):
+            raise HTTPException(409, "Your university is already on Respondee. You can sign in.")
+        if any(r.email == email and r.status == "pending" for r in store.uni_requests.values()):
+            raise HTTPException(409, "You already sent a request. We'll let you know.")
+        rid = store.new_id("ureq")
+        store.uni_requests[rid] = UniversityRequest(rid, email, community, body.university_name.strip(), body.note.strip(), "pending", time.time())
+        return {"ok": True}
+
     @app.post("/api/signup")
     def signup(body: SignupIn):
         if not auth.dev_auth_enabled():
@@ -182,7 +300,10 @@ def create_app(seed: bool = True) -> FastAPI:
         email = body.email.strip().lower()
         err = communities.signup_error(email)
         if err:
-            raise HTTPException(400, err)
+            raise HTTPException(*err)
+        existing = next((u for u in store.users.values() if u.email == email), None)
+        if existing and existing.suspended:
+            raise HTTPException(403, "Your account is suspended. Contact support if you think this is a mistake.")
         # demo mode has no passwords: same email = log back in
         session = start_session(find_or_create(email, body.name))
         return {**session["user"], "token": session["token"]}
@@ -191,13 +312,23 @@ def create_app(seed: bool = True) -> FastAPI:
     def me(user: User = Depends(current_user)):
         return user_out(user)
 
+    @app.get("/api/me/catalog")
+    def my_catalog(user: User = Depends(current_user)):
+        """Campuses → colleges → programs for the caller's university (empty when we don't have its catalog)."""
+        return {"university": user_out(user)["university"], "campuses": universities.catalog(store, user.community)}
+
     @app.put("/api/me/profile")
     def set_profile(body: prof.Step1, user: User = Depends(current_user)):
+        err = prof.catalog_error(universities.catalog(store, user.community), body)
+        if err:
+            raise HTTPException(422, err)
         first = user.profile is None
         base = user.profile or {"traits": [], "interests": [], "languages": [], "answered_before": None,
                                 "conducted_before": None, "more_done": False, "employment": None,
-                                "enrollment": None, "household": None}
-        user.profile = {**base, **body.model_dump()}
+                                "enrollment": None, "household": None, "city": None, "province": None, "region": None}
+        user.profile = {**base, **body.stored()}
+        if body.name:
+            user.name = body.name.strip()
         if first:
             amount = tokens.welcome_grant_amount(store)
             tokens.credit(store, user.id, amount, tokens.GRANT_KIND, f"Welcome gift for finishing your background ({amount} tokens)")
@@ -236,10 +367,86 @@ def create_app(seed: bool = True) -> FastAPI:
         user.profile = {**p, **body.model_dump(exclude_unset=True, mode="json")}
         return user_out(user)
 
+    @app.put("/api/me/settings")
+    def set_settings(body: SettingsIn, user: User = Depends(current_user)):
+        user.settings = {**user.settings, **body.model_dump(exclude_none=True)}
+        return user_out(user)
+
+    @app.put("/api/me/account")
+    def set_account(body: AccountIn, user: User = Depends(current_user)):
+        if body.name is not None:
+            user.name = body.name
+        if body.bio is not None:
+            user.bio = body.bio.strip()
+        return user_out(user)
+
+    @app.put("/api/me/photo")
+    def set_photo(body: PhotoIn, user: User = Depends(current_user)):
+        m = PHOTO_RE.match(body.data_url)
+        if not m:
+            raise HTTPException(422, "Use a PNG, JPEG or WebP image")
+        try:
+            raw = base64.b64decode(m.group(2), validate=True)
+        except ValueError:
+            raise HTTPException(422, "That image couldn't be read")
+        if len(raw) > PHOTO_MAX:
+            raise HTTPException(413, "Photo is too large")
+        if not MAGIC[m.group(1)](raw):
+            raise HTTPException(422, "That image couldn't be read")
+        user.photo = body.data_url
+        return user_out(user)
+
+    @app.delete("/api/me/photo")
+    def remove_photo(user: User = Depends(current_user)):
+        user.photo = None
+        return user_out(user)
+
     @app.get("/api/wallet")
     def wallet(user: User = Depends(current_user)):
         txns = [asdict(t) for t in store.txns if t.user_id == user.id]
         return {"balance": user.balance, "transactions": txns[::-1]}
+
+    def ad_or_404(ad_id: str) -> dict:
+        ad = ads.get(store, ad_id)
+        if not ad:
+            raise HTTPException(404, "Ad not found")
+        return ad
+
+    def claimed_today(user: User) -> set[str]:
+        today = ads.day()
+        return {a for (u, a, d) in store.ad_claims if u == user.id and d == today}
+
+    @app.get("/api/ads")
+    def list_ads(user: User = Depends(current_user)):
+        done = claimed_today(user)
+        return {"ads": [{**a, "seconds": ads.SECONDS, "reward": ads.REWARD, "claimed": a["id"] in done} for a in ads.active(store)],
+                "claimed_today": len(done), "daily_cap": ads.DAILY_CAP}
+
+    @app.post("/api/ads/{ad_id}/start")
+    def start_ad(ad_id: str, user: User = Depends(current_user)):
+        ad_or_404(ad_id)
+        need_profile(user)
+        store.ad_starts[(ad_id, user.id)] = time.time()
+        return {"ok": True, "seconds": ads.SECONDS}
+
+    @app.post("/api/ads/{ad_id}/claim")
+    def claim_ad(ad_id: str, user: User = Depends(current_user)):
+        ad = ad_or_404(ad_id)
+        need_profile(user)
+        done = claimed_today(user)
+        if ad_id in done:
+            raise HTTPException(409, "You already earned a token from this ad today")
+        if len(done) >= ads.DAILY_CAP:
+            raise HTTPException(429, f"Daily limit reached: {ads.DAILY_CAP} ads a day. Come back tomorrow.")
+        started = store.ad_starts.get((ad_id, user.id))
+        if started is None:
+            raise HTTPException(400, "Start the ad first")
+        if time.time() - started < ads.SECONDS:
+            raise HTTPException(400, f"Watch the full ad ({ads.SECONDS} seconds) to earn the token")
+        del store.ad_starts[(ad_id, user.id)]
+        store.ad_claims.add((user.id, ad_id, ads.day()))
+        tokens.credit(store, user.id, ads.REWARD, ads.KIND, f"Watched an ad: {ad['sponsor']}")
+        return {"reward": ads.REWARD, "balance": user.balance}
 
     def same_community(user: User, study: Study) -> None:
         if study.community != user.community:
@@ -248,6 +455,8 @@ def create_app(seed: bool = True) -> FastAPI:
 
     def visible_study(study_id: str, user: User) -> Study:
         study = get_study(study_id)
+        if study.hidden and study.owner_id != user.id:
+            raise HTTPException(404, "Study not found")
         same_community(user, study)
         return study
 
@@ -278,14 +487,46 @@ def create_app(seed: bool = True) -> FastAPI:
         except ai.AIError:
             raise HTTPException(502, AI_DOWN)
 
+    IMPORT_MAX = 5 * 1024 * 1024  # 5 MB PDF
+
+    @app.post("/api/ai/import-questions")
+    async def import_questions(file: UploadFile | None = File(None), text: str = Form(""),
+                               user: User = Depends(current_user)):
+        """Draft a questionnaire from a PDF or pasted text. Nothing is saved: the researcher reviews it first."""
+        data = None
+        if file is not None:
+            data = await file.read(IMPORT_MAX + 1)
+            if file.content_type != "application/pdf" or not data.startswith(b"%PDF-"):
+                raise HTTPException(415, "Upload a PDF file")
+            if len(data) > IMPORT_MAX:
+                raise HTTPException(413, "That PDF is over 5 MB")
+        elif not text.strip():
+            raise HTTPException(400, "Upload a PDF or paste your questions")
+        try:
+            # Gemini takes seconds: run it off the event loop so other requests keep flowing
+            draft = await run_in_threadpool(ai.questions_from_document, data, "application/pdf" if data else None, text.strip()[:20000])
+        except ai.AIError:
+            raise HTTPException(502, "AI service unavailable. Add your questions by hand.")
+        questions = ai.clean_questions(draft.get("questions"))
+        if not questions:
+            raise HTTPException(422, "AI couldn't find questions in that document. Add them by hand.")
+        return {"title": draft.get("title", ""), "questions": questions}
+
     @app.post("/api/studies")
     def publish(body: StudyIn, user: User = Depends(current_user)):
         if body.budget < 2 * body.required_respondents:
             raise HTTPException(400, f"Budget must be at least {2 * body.required_respondents} tokens (2 per respondent)")
-        for q in body.questions:
-            opts = [o.strip() for o in q.options if o.strip()]
-            if q.type == "mc" and len(opts) < 2:
-                raise HTTPException(422, f"'{q.text}' needs at least 2 options")
+        questions = [q.to_question(f"q{i}") for i, q in enumerate(body.questions, 1)]
+        for q in questions:
+            err = qtypes.definition_error(q)
+            if err:
+                raise HTTPException(422, err)
+        stimuli_list = []
+        for item in body.stimuli:
+            err = stimuli.check(item.kind, item.name, item.data_url) or stimuli.count_error(stimuli_list, item.kind)
+            if err:
+                raise HTTPException(422, err)
+            stimuli_list.append({"id": store.new_id("st"), "kind": item.kind, "name": item.name.strip(), "data_url": item.data_url})
         try:
             tokens.debit(store, user.id, body.budget, "hold", f"Held for study: {body.title}")
         except tokens.InsufficientTokens as e:
@@ -297,10 +538,9 @@ def create_app(seed: bool = True) -> FastAPI:
             reward=body.budget // body.required_respondents, held=body.budget,
             eligibility_text=body.eligibility_text,
             criteria={**body.criteria.model_dump(), "courses": [c.strip() for c in body.criteria.courses if c.strip()]},
-            questions=[Question(id=f"q{i}", type=q.type, text=q.text.strip(),
-                                options=[o.strip() for o in q.options if o.strip()] if q.type == "mc" else [])
-                       for i, q in enumerate(body.questions, 1)],
+            questions=questions,
             caption=body.caption.strip(), created_at=time.time(), community=user.community,
+            stimuli=stimuli_list,
         )
         store.studies[study.id] = study
         return matching.study_out(store, study, user.id)
@@ -329,12 +569,10 @@ def create_app(seed: bool = True) -> FastAPI:
         if study.status != "open" or matching.is_full(store, study):
             raise HTTPException(409, "This study is no longer taking responses")
         for q in study.questions:
-            if q.id not in body.answers:
-                raise HTTPException(422, f"'{q.text}' needs an answer")
-            err = quality.answer_error(q, body.answers[q.id])
+            err = quality.answer_error(q, body.answers.get(q.id))
             if err:
                 raise HTTPException(422, err)
-        answers = {q.id: body.answers[q.id] for q in study.questions}
+        answers = {q.id: body.answers[q.id] for q in study.questions if not qtypes.is_blank(body.answers.get(q.id))}
         started = store.starts.get((study.id, user.id))
         duration = time.time() - started if started is not None else 0.0
         flags = quality.quality_flags(study.questions, answers, duration)
@@ -370,7 +608,37 @@ def create_app(seed: bool = True) -> FastAPI:
             "responses": [{"id": r.id, "status": r.status, "flags": r.flags,
                            "duration_seconds": r.duration_seconds, "sample": r.sample} for r in rs],
             "has_sample": any(r.sample for r in rs),
+            "insight": study.insight,
         }
+
+    def export_rows(study: Study) -> list[dict]:
+        rs = sorted(study_responses(study.id), key=lambda r: (r.submitted_at, r.id))
+        return [{"n": i + 1, "status": r.status, "flags": r.flags, "duration_seconds": r.duration_seconds,
+                 "sample": r.sample, "submitted_at": r.submitted_at, "answers": r.answers} for i, r in enumerate(rs)]
+
+    @app.get("/api/studies/{study_id}/export")
+    def export(study_id: str, user: User = Depends(current_user)):
+        """Everything a researcher needs for a report: respondents are numbered, never named."""
+        study = own_study(study_id, user)
+        return {"study": matching.study_out(store, study, user.id),
+                "stats": analysis.compute_stats(study, study_responses(study.id)),
+                "responses": export_rows(study), "insight": study.insight,
+                "community_name": communities.school_info(study.community)["name"]}
+
+    @app.get("/api/studies/{study_id}/export.csv")
+    def export_csv(study_id: str, user: User = Depends(current_user)):
+        study = own_study(study_id, user)
+        buf = io.StringIO()
+        w = csv.writer(buf)
+        w.writerow(["Respondent", "Submitted", "Status", "Sample", "Duration (s)", "Flags"]
+                   + [f"{i + 1}. {q.text}" for i, q in enumerate(study.questions)])
+        for r in export_rows(study):
+            when = datetime.fromtimestamp(r["submitted_at"], PH).strftime("%Y-%m-%d %H:%M")
+            w.writerow([csv_cell(x) for x in [r["n"], when, r["status"], "yes" if r["sample"] else "no",
+                                                r["duration_seconds"], "; ".join(r["flags"])]
+                        + [qtypes.answer_text(q, r["answers"].get(q.id)) for q in study.questions]])
+        return RawResponse(buf.getvalue(), media_type="text/csv; charset=utf-8",
+                           headers={"Content-Disposition": f'attachment; filename="respondee-{study.id}-responses.csv"'})
 
     def flagged_response(response_id: str, user: User):
         resp = store.responses.get(response_id)
@@ -398,6 +666,25 @@ def create_app(seed: bool = True) -> FastAPI:
             tokens.credit(store, user.id, amount, "refund", f"Rejected response refund: {study.title}")
         return {"id": resp.id, "status": resp.status}
 
+    @app.post("/api/studies/{study_id}/stimuli")
+    def add_stimulus(study_id: str, body: StimulusIn, user: User = Depends(current_user)):
+        study = own_study(study_id, user)
+        if study_responses(study.id):
+            raise HTTPException(409, "Stimuli can't change after people have answered")
+        err = stimuli.check(body.kind, body.name, body.data_url) or stimuli.count_error(study.stimuli, body.kind)
+        if err:
+            raise HTTPException(422, err)
+        study.stimuli.append({"id": store.new_id("st"), "kind": body.kind, "name": body.name.strip(), "data_url": body.data_url})
+        return matching.study_out(store, study, user.id)
+
+    @app.delete("/api/studies/{study_id}/stimuli/{stimulus_id}")
+    def remove_stimulus(study_id: str, stimulus_id: str, user: User = Depends(current_user)):
+        study = own_study(study_id, user)
+        if study_responses(study.id):
+            raise HTTPException(409, "Stimuli can't change after people have answered")
+        study.stimuli = [s for s in study.stimuli if s["id"] != stimulus_id]
+        return matching.study_out(store, study, user.id)
+
     @app.post("/api/studies/{study_id}/insights")
     def insights(study_id: str, user: User = Depends(current_user)):
         study = own_study(study_id, user)
@@ -412,19 +699,28 @@ def create_app(seed: bool = True) -> FastAPI:
         except ai.AIError:
             tokens.credit(store, user.id, INSIGHT_COST, "refund", "AI insights failed, refunded")
             raise HTTPException(502, "AI service unavailable, no tokens were charged")
+        study.insight = summary
         return {"summary": summary, "cost": INSIGHT_COST}
 
     @app.post("/api/studies/{study_id}/close")
     def close(study_id: str, user: User = Depends(current_user)):
         study = own_study(study_id, user)
-        if study.status == "open":
-            pending = sum(1 for r in study_responses(study.id) if r.status == "flagged")
-            refund = max(study.held - pending * study.reward, 0)
-            study.held -= refund
-            study.status = "closed"
-            if refund:
-                tokens.credit(store, user.id, refund, "refund", f"Unused tokens returned: {study.title}")
+        close_study(study)
         return matching.study_out(store, study, user.id)
+
+    def close_study(study: Study) -> int:
+        """Close an open study and return unused tokens to its owner (flagged answers keep their reward held)."""
+        if study.status != "open":
+            return 0
+        pending = sum(1 for r in study_responses(study.id) if r.status == "flagged")
+        refund = max(study.held - pending * study.reward, 0)
+        study.held -= refund
+        study.status = "closed"
+        if refund:
+            tokens.credit(store, study.owner_id, refund, "refund", f"Unused tokens returned: {study.title}")
+        return refund
+
+    app.state.close_study = close_study
 
     @app.post("/api/studies/{study_id}/heart")
     def heart(study_id: str, user: User = Depends(current_user)):
@@ -436,7 +732,8 @@ def create_app(seed: bool = True) -> FastAPI:
         author = store.users.get(c.user_id)
         return {"id": c.id, "text": c.text, "created_at": c.created_at,
                 "author": {"name": author.name if author else "Unknown",
-                           "program": (author.profile or {}).get("program", "") if author else ""}}
+                           "program": (author.profile or {}).get("program", "") if author else "",
+                           "photo": author.photo if author else None}}
 
     @app.get("/api/studies/{study_id}/comments")
     def comments(study_id: str, user: User = Depends(current_user)):
@@ -457,6 +754,23 @@ def create_app(seed: bool = True) -> FastAPI:
     if seed:
         from .seed import seed as run_seed
         run_seed(store)
+    @app.post("/api/reports")
+    def report(body: ReportIn, user: User = Depends(current_user)):
+        """A student flags a study or a comment for an admin to review."""
+        if body.kind == "study":
+            visible_study(body.target_id, user)
+        else:
+            c = store.comments.get(body.target_id)
+            if not c:
+                raise HTTPException(404, "Comment not found")
+            visible_study(c.study_id, user)
+        if any(r.reporter_id == user.id and r.target_id == body.target_id and r.status == "open" for r in store.reports.values()):
+            raise HTTPException(409, "You already reported this. An admin will review it.")
+        rid = store.new_id("rep")
+        store.reports[rid] = Report(rid, user.id, body.kind, body.target_id, body.reason, body.note.strip(), "open", time.time())
+        return {"ok": True}
+
+    admin.register(app, store, current_user, user_out, close_study, study_responses)
     return app
 
 

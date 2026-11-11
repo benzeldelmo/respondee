@@ -74,7 +74,7 @@ GROUP_ORDER = ["more", "employment", "enrollment", "household"]
 def may_qualify(store: Store, user) -> dict:
     studies, groups = [], []
     for s in store.studies.values():
-        if (s.status != "open" or s.owner_id == user.id or s.community != user.community
+        if (s.status != "open" or s.hidden or s.owner_id == user.id or s.community != user.community
                 or has_answered(store, s.id, user.id) or is_full(store, s)):
             continue
         status, missing = match(user, s.criteria)
@@ -105,7 +105,7 @@ def is_full(store: Store, study: Study) -> bool:
 def rank_feed(store: Store, user) -> list[Study]:
     studies = [
         s for s in store.studies.values()
-        if s.status == "open" and s.owner_id != user.id and s.community == user.community
+        if s.status == "open" and not s.hidden and s.owner_id != user.id and s.community == user.community
         and not has_answered(store, s.id, user.id)
         and not is_full(store, s)
         and match(user, s.criteria)[0] == "eligible"
@@ -119,7 +119,8 @@ def post_block(store: Store, study: Study, viewer_id: str) -> dict:
     owner = store.users.get(study.owner_id)
     return {
         "author": {"name": owner.name if owner else "Unknown",
-                   "program": (owner.profile or {}).get("program", "") if owner else ""},
+                   "program": (owner.profile or {}).get("program", "") if owner else "",
+                   "photo": owner.photo if owner else None},
         "caption": study.caption,
         "created_at": study.created_at,
         "heart_count": len(study.hearts),
@@ -135,7 +136,9 @@ def study_out(store: Store, study: Study, viewer_id: str, questions: bool = True
     d.pop("hearts")
     if not questions:
         d.pop("questions")
+        d.pop("stimuli")
         d["question_count"] = len(study.questions)
+        d["stimulus_count"] = len(study.stimuli)
     d["est_minutes"] = max(1, math.ceil(estimated_seconds(study.questions) / 60))
     d["post"] = post_block(store, study, viewer_id)
     return d
