@@ -2,6 +2,7 @@ import base64
 import csv
 import io
 import re
+import os
 import time
 from dataclasses import asdict
 from datetime import datetime, timedelta, timezone
@@ -13,11 +14,31 @@ from fastapi.responses import Response as RawResponse
 from starlette.concurrency import run_in_threadpool
 from pydantic import BaseModel, Field, field_validator
 
-from . import admin, ads, ai, analysis, questions as qtypes, universities, auth, communities, matching, profile as prof, quality, stimuli, tokens
+from . import admin, ads, ai, analysis, passwords, questions as qtypes, universities, auth, communities, matching, profile as prof, quality, stimuli, tokens
 from .store import Comment, ContactMessage, Report, UniversityRequest, Question, Response, Store, Study, User
 
 load_dotenv()
 
+
+
+class EmailSignupIn(BaseModel):
+    email: str = Field(max_length=200)
+    password: str = Field(min_length=8, max_length=200)
+    name: str = Field(min_length=1, max_length=80)
+
+
+class LoginIn(BaseModel):
+    email: str = Field(max_length=200)
+    password: str = Field(max_length=200)
+
+
+class ForgotIn(BaseModel):
+    email: str = Field(max_length=200)
+
+
+class ResetIn(BaseModel):
+    token: str = Field(max_length=100)
+    password: str = Field(min_length=8, max_length=200)
 
 
 class SignupIn(BaseModel):
@@ -235,6 +256,58 @@ def create_app(seed: bool = True) -> FastAPI:
         if err:
             raise HTTPException(*err)
         return start_session(find_or_create(email, str(claims.get("name", ""))))
+
+    @app.post("/api/auth/signup")
+    def email_signup(body: EmailSignupIn):
+        email = body.email.strip().lower()
+        err = communities.signup_error(email)
+        if err:
+            raise HTTPException(*err)
+        if any(u.email == email for u in store.users.values()):
+            # a Google-only account must not get a password from anyone who only types its address
+            raise HTTPException(409, "An account with this email already exists. Log in instead.")
+        user = User(id=store.new_id("u"), email=email, name=body.name.strip(),
+                    community=communities.community_of(email), password_hash=passwords.hash_password(body.password))
+        store.users[user.id] = user
+        return start_session(user)
+
+    @app.post("/api/auth/login")
+    def email_login(body: LoginIn):
+        email = body.email.strip().lower()
+        user = next((u for u in store.users.values() if u.email == email), None)
+        if not user or not passwords.check_password(body.password, user.password_hash):
+            raise HTTPException(401, "Email or password is incorrect")
+        if user.suspended:
+            raise HTTPException(403, "Your account is suspended. Contact support if you think this is a mistake.")
+        return start_session(user)
+
+    @app.post("/api/auth/forgot")
+    def forgot(body: ForgotIn):
+        """Same answer whether or not the account exists. Demo: the link is shown on screen and logged."""
+        email = body.email.strip().lower()
+        user = next((u for u in store.users.values() if u.email == email and u.password_hash), None)
+        out = {"ok": True, "message": "If that account exists, a reset link is on its way."}
+        if user:
+            token = passwords.new_reset_token(store, user.id, time.time())
+            link = f"/#/reset?token={token}"
+            print(f"[demo] password reset link for {email}: {link}")
+            if os.environ.get("RESPONDEE_DEV_AUTH") == "1":
+                out["reset_link"] = link
+        return out
+
+    @app.post("/api/auth/reset")
+    def reset(body: ResetIn):
+        user_id = passwords.use_reset_token(store, body.token, time.time())
+        user = store.users.get(user_id) if user_id else None
+        if not user:
+            raise HTTPException(400, "That reset link is invalid or expired")
+        if user.suspended:
+            raise HTTPException(403, "Your account is suspended. Contact support if you think this is a mistake.")
+        user.password_hash = passwords.hash_password(body.password)
+        for tok, uid in list(store.sessions.items()):
+            if uid == user.id:
+                del store.sessions[tok]
+        return start_session(user)
 
     @app.get("/api/public/invites/{token}")
     def public_invite(token: str):
