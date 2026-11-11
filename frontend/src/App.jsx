@@ -13,8 +13,15 @@ import Feed from './views/Feed'
 import MyResearch from './views/MyResearch'
 import Onboarding from './views/Onboarding'
 import Profile from './views/Profile'
+import PrintReport from './views/PrintReport'
+import Settings from './views/Settings'
+import AdminApp from './views/admin/AdminApp'
+import { applyPrefs } from './theme'
 import Results from './views/Results'
 import SignUp from './views/SignUp'
+import Login from './views/Login'
+import Forgot from './views/Forgot'
+import Reset from './views/Reset'
 import StudyPage from './views/StudyPage'
 import Wallet from './views/Wallet'
 
@@ -42,6 +49,7 @@ export default function App() {
   }, [])
 
   useEffect(() => { refreshMe() }, [refreshMe])
+  useEffect(() => { if (me?.settings) applyPrefs(me.settings) }, [me?.settings])
 
   const toast = useCallback((msg) => {
     setToastMsg(msg)
@@ -68,7 +76,13 @@ export default function App() {
     go('/signup')
   }, [])
 
-  const ctx = { me, setUser, refreshMe, toast, signOut, celebrate: setParty }
+  // Settings > General > Celebrations: when off, a quiet toast replaces the full-screen moment
+  const celebrate = useCallback((p) => {
+    if (me?.settings?.celebrations === false) toast(p.amount ? `${p.title} +${p.amount} tokens` : p.title)
+    else setParty(p)
+  }, [me?.settings?.celebrations, toast])
+
+  const ctx = { me, setUser, refreshMe, toast, signOut, celebrate }
 
   let page
   if (loading) page = null
@@ -77,9 +91,15 @@ export default function App() {
   else if (route.name === 'terms') page = <Terms />
   else if (route.name === 'contact') page = <Contact topic={route.query?.topic} key={route.query?.topic} />
   else if (route.name === 'welcome' || (!me && route.name === 'feed')) page = <Landing section={route.query?.s} />
+  else if (route.name === 'login') page = <Login />
+  else if (route.name === 'forgot') page = <Forgot />
+  else if (route.name === 'reset') page = <Reset token={route.query?.token || ''} />
   else if (!me || route.name === 'signup') page = <SignUp />
+  else if (route.name === 'admin') page = me.is_admin ? <AdminApp section={route.id} /> : <div className="center-page"><p>This page isn't available. <a href="#/">Go home</a></p></div>
+  else if (me.is_admin && !me.profile) page = <AdminApp section="overview" />
   else if (!me.profile) page = <Onboarding />
   else if (route.name === 'onboarding') page = <Onboarding step={2} />
+  else if (route.name === 'print') page = <PrintReport id={route.id} mode={route.query?.mode} />
   else page = <Shell route={route}>{screen(route)}</Shell>
 
   return (
@@ -109,6 +129,8 @@ function screen(route) {
       return <Results id={route.id} />
     case 'profile':
       return <Profile />
+    case 'settings':
+      return <Settings />
     default:
       return <div className="empty">Coming soon</div>
   }
