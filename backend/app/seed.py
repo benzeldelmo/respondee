@@ -75,36 +75,6 @@ def _stimulus(store: Store, kind: str, filename: str, mime: str, name: str) -> d
     return {"id": store.new_id("st"), "kind": kind, "name": name, "data_url": f"data:{mime};base64,{data}"}
 
 
-def _sample_insight(store: Store, study: Study) -> str:
-    """A sample AI summary written from the seeded answers themselves, so it matches the charts beside it."""
-    answers = [r.answers for r in store.responses.values() if r.study_id == study.id and r.status == "valid"]
-    n = len(answers)
-
-    def top(qid):
-        counts = {}
-        for a in answers:
-            counts[a[qid]] = counts.get(a[qid], 0) + 1
-        best = max(counts, key=counts.get)
-        return best, round(counts[best] * 100 / n)
-
-    def mean(qid):
-        return round(sum(a[qid] for a in answers) / n, 2)
-
-    hours, hours_pct = top("q1")
-    platform, platform_pct = top("q2")
-    check, distract, helps = mean("q3"), mean("q4"), mean("q5")
-    return (
-        f"Sample AI summary of {n} counted responses (2 flagged answers are left out until you review them).\n\n"
-        f"**Time online.** The most common answer was {hours} hours a day ({hours_pct}%). "
-        f"{platform} is the platform most used while studying ({platform_pct}%).\n\n"
-        f"**Focus.** Respondents rate \"I check social media while studying\" at {check} out of 5 and "
-        f"\"Social media distracts me\" at {distract}. They also rate using it to help them study at {helps}, "
-        "so it is both a distraction and a study tool for this group.\n\n"
-        "**What to keep in mind.** This is a small sample of 3rd-year IT students from one university, "
-        "so treat these as early patterns, not conclusions."
-    )
-
-
 def _study(store: Store, owner: User, now: float, hours_ago: float, **kw) -> Study:
     budget = kw.pop("budget")
     tokens.debit(store, owner.id, budget, "hold", f"Set aside for: {kw['title']}")
@@ -143,6 +113,11 @@ def _respond(store, rng, study, user, status="valid", answers=None, duration=Non
         tokens.credit(store, user.id, study.reward, "reward", f"Answered: {study.title}")
 
 
+def _in_days(n: int) -> str:
+    """Deadlines relative to today, so the seeded studies never show as already closed."""
+    return (date.today() + timedelta(days=n)).isoformat()
+
+
 def seed(store: Store) -> None:
     rng = random.Random(42)
     now = time.time()
@@ -167,7 +142,7 @@ def seed(store: Store) -> None:
         title="Social media use and study habits of IT students",
         abstract="This study looks at how much time 3rd-year IT students at BatStateU spend on social media "
                  "during study hours, which platforms they use, and how they rate its effect on their focus.",
-        category="Information Technology", deadline="2026-11-20", required_respondents=30, budget=60,
+        category="Information Technology", deadline=_in_days(10), required_respondents=30, budget=60,
         eligibility_text="3rd-year IT students aged 19-22",
         criteria={**ANY, "courses": ["BS Information Technology"], "year_levels": [3], "age_min": 19, "age_max": 22},
         caption="Need 5 more 3rd-year IT folks for my thesis! Takes about 4 minutes, promise.",
@@ -188,11 +163,10 @@ def seed(store: Store) -> None:
     same = {**fast, "q3": 3, "q4": 3, "q5": 3}
     _respond(store, rng, main, crowd[24], "flagged", same, 140.0,
              ["Straight-lining: all Likert answers identical"])
-    main.insight = _sample_insight(store, main)
     second = _study(store, demo, now, 6,
         title="Online versus face-to-face classes", category="Information Technology",
         abstract="Which class format 3rd-year IT students prefer, and why.",
-        caption="Quick one: online or face-to-face? 2 minutes.", deadline="2026-11-28",
+        caption="Quick one: online or face-to-face? 2 minutes.", deadline=_in_days(18),
         required_respondents=20, budget=40, eligibility_text="Any student", criteria=dict(ANY),
         questions=[Question("q1", "mc", "Which class format do you prefer?", ["Face-to-face", "Online", "A mix of both"]),
                    Question("q2", "likert", "I focus better in face-to-face classes."),
@@ -204,14 +178,14 @@ def seed(store: Store) -> None:
         (owners[2], 3, dict(title="Working students and academic load", category="Business and Management",
             abstract="How working students balance paid work with their class load, and what helps them keep up.",
             caption="Working while studying? I'd love to hear how you manage. 3 minutes, anonymous.",
-            deadline="2026-12-08", required_respondents=20, budget=60,
+            deadline=_in_days(28), required_respondents=20, budget=60,
             criteria_extra={"traits_any": ["Working student"], "employed": True},
             questions=[Question("q1", "mc", "How many hours do you work in a typical week?", ["Under 10", "10 to 20", "21 to 30", "Over 30"]),
                        Question("q2", "likert", "My job makes it hard to finish school requirements on time."),
                        Question("q3", "likert", "My employer is flexible with my class schedule.")])),
         (owners[0], 5, dict(title="Sleep quality during exam week", category="Health Sciences",
             abstract="How well do BatStateU students sleep during exam week, and how stressed do they feel?",
-            caption="How did you sleep during finals? Anonymous, 5 minutes.", deadline="2026-11-25",
+            caption="How did you sleep during finals? Anonymous, 5 minutes.", deadline=_in_days(15),
             required_respondents=20, budget=60,
             questions=[Question("q1", "mc", "Average hours of sleep during exam week?", ["Under 4", "4 to 6", "6 to 8", "Over 8"]),
                        Question("q2", "likert", "I felt rested during exam week."),
@@ -219,21 +193,21 @@ def seed(store: Store) -> None:
                        Question("q4", "text", "What helps you sleep before an exam?")])),
         (owners[1], 20, dict(title="Commute time and class attendance", category="Education",
             abstract="Does a long commute affect how often students are late or absent?",
-            caption="Commuters, this one's for you. 3 minutes!", deadline="2026-11-18",
+            caption="Commuters, this one's for you. 3 minutes!", deadline=_in_days(8),
             required_respondents=10, budget=40,
             questions=[Question("q1", "mc", "How long is your commute one way?", ["Under 30 min", "30 to 60 min", "Over 1 hour"]),
                        Question("q2", "likert", "My commute makes me late to class."),
                        Question("q3", "likert", "I have skipped class because of the commute.")])),
         (owners[2], 30, dict(title="How students spend their weekly allowance", category="Business and Management",
             abstract="A look at budgeting habits: food, load, transport and savings.",
-            caption="Quick money survey for our marketing class. No names collected.", deadline="2026-12-02",
+            caption="Quick money survey for our marketing class. No names collected.", deadline=_in_days(22),
             required_respondents=15, budget=45,
             questions=[Question("q1", "mc", "Weekly allowance range?", ["Under 500", "500 to 1000", "1000 to 2000", "Over 2000"]),
                        Question("q2", "mc", "Biggest expense?", ["Food", "Load and data", "Transport", "School supplies"]),
                        Question("q3", "likert", "I save part of my allowance every week.")])),
         (owners[3], 8, dict(title="Use of AI tools in programming classes", category="Computer Science",
             abstract="How students use AI assistants for coding work, and whether they feel it helps them learn.",
-            caption="Do you use AI for your coding labs? Honest answers only, it's anonymous.", deadline="2026-12-05",
+            caption="Do you use AI for your coding labs? Honest answers only, it's anonymous.", deadline=_in_days(25),
             required_respondents=25, budget=75,
             questions=[Question("q1", "mc", "How often do you use AI tools for programming?", ["Never", "Sometimes", "Often", "Every lab"]),
                        Question("q2", "likert", "AI tools help me understand code better."),
@@ -245,7 +219,7 @@ def seed(store: Store) -> None:
         (owners[3], 3, dict(title="Rate our canteen pre-order app prototype", category="Information Technology",
             abstract="KainNa lets students order canteen meals ahead and pick them up at a set time. "
                      "We want first impressions of three prototype screens before we build it.",
-            caption="Three screens from our capstone app. Would you use this instead of lining up?", deadline="2026-12-04",
+            caption="Three screens from our capstone app. Would you use this instead of lining up?", deadline=_in_days(24),
             required_respondents=20, budget=60,
             stimuli=[_stimulus(store, "photo", "canteen-menu.png", "image/png", "Menu screen.png"),
                      _stimulus(store, "photo", "canteen-cart.png", "image/png", "Cart and pick-up time.png"),
@@ -257,7 +231,7 @@ def seed(store: Store) -> None:
         (owners[2], 5, dict(title="Smart plant watering kit: rate the prototype design", category="Engineering",
             abstract="An Arduino Uno reads a soil moisture sensor and runs a small pump when the soil is dry. "
                      "Turn the 3D model around and tell us how it looks before we build the enclosure.",
-            caption="Engineering students, help us out! Spin the board around and rate the design.", deadline="2026-12-06",
+            caption="Engineering students, help us out! Spin the board around and rate the design.", deadline=_in_days(26),
             required_respondents=15, budget=45,
             stimuli=[_stimulus(store, "model", "arduino-uno.glb", "model/gltf-binary", "arduino-uno.glb")],
             questions=[Question("q1", "likert", "The board layout looks easy to wire up."),
