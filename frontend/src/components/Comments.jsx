@@ -2,6 +2,7 @@ import { SendHorizontal } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { api, timeAgo } from '../api'
 import Avatar from './Avatar'
+import ReportButton from './ReportButton'
 
 export default function Comments({ studyId }) {
   const [items, setItems] = useState(null)
@@ -36,9 +37,9 @@ export default function Comments({ studyId }) {
       {items?.length === 0 && <p className="muted" style={{ padding: '12px 0' }}>No comments yet. Say hi to the researcher.</p>}
       {items?.map((c) => (
         <div className="comment" key={c.id}>
-          <Avatar name={c.author.name} size="sm" />
+          <Avatar name={c.author.name} photo={c.author.photo} size="sm" />
           <div>
-            <div><b>{c.author.name}</b> <span className="muted">· {timeAgo(c.created_at)}</span></div>
+            <div className="comment__head"><b>{c.author.name}</b> <span className="muted">· {timeAgo(c.created_at)}</span><ReportButton kind="comment" targetId={c.id} compact /></div>
             <p style={{ overflowWrap: 'anywhere' }}>{c.text}</p>
           </div>
         </div>

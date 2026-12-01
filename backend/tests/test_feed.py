@@ -66,7 +66,7 @@ def test_feed_item_shape(client):
     assert "questions" not in item
     assert item["question_count"] == 3
     post = item["post"]
-    assert post["author"] == {"name": "Res", "program": "BS Information Technology"}
+    assert post["author"] == {"name": "Res", "program": "BS Information Technology", "photo": None}
     assert post["caption"] == "Help!"
     assert post["heart_count"] == 1 and post["hearted"] is True
     assert post["comment_count"] == 0 and post["answered_count"] == 0

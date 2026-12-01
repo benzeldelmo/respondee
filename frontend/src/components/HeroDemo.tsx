@@ -1,7 +1,7 @@
 import { Avatar, Bar, Count, Fly, Phone, Stage, States, type Act, type Rect } from '../stageshow/kit'
 import './hero-demo.css'
 
-// Landing hero: a student answers a study from the feed and gets paid.
+// Landing hero: a student answers a study from the feed and earns tokens.
 // Beats: the post (context) → Participate opens the question sheet → a rating
 // and Submit (action) → the slot meter ticks to 25 and +2 flies to the wallet
 // (payoff, held). Plays once in view; the poster is the payoff.
@@ -77,10 +77,10 @@ export default function HeroDemo() {
               </div>
 
               <div className="rd-post">
-                <Avatar name="Mika Reyes" size={36} />
+                <Avatar name="Maiki Kin Tos" size={36} />
                 <div className="rd-post__body">
                   <div className="rd-post__head">
-                    <span className="rd-name">Mika Reyes</span>
+                    <span className="rd-name">Maiki Kin Tos</span>
                     <Bar w={44} h={6} tone={2} />
                   </div>
                   <div className="rd-caption">Need 6 more IT folks for my thesis!</div>

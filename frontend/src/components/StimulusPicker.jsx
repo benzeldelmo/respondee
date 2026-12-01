@@ -1,5 +1,5 @@
+import { Box, ImagePlus, X } from 'lucide-react'
 import { useState } from 'react'
-import { X } from 'lucide-react'
 
 const PHOTO_TYPES = ['image/png', 'image/jpeg', 'image/webp']
 const PHOTO_MAX = 400_000
@@ -15,69 +15,67 @@ function readAsDataUrl(file) {
   })
 }
 
-// Researcher attaches up to 5 photos and one .glb model so respondents can rate the prototype.
+// Optional: up to 5 photos (shown 3:4, like the respondent's carousel) and one .glb model.
+// Empty tiles say what goes there; respondents only see them after they agree to take part.
 // value: [{kind: 'photo' | 'model', name, data_url}]. The server checks the same limits again.
 export default function StimulusPicker({ value, onChange }) {
   const [error, setError] = useState('')
   const photos = value.filter((s) => s.kind === 'photo')
   const model = value.find((s) => s.kind === 'model')
 
-  async function add(files, kind) {
+  async function addPhotos(files) {
     setError('')
-    const list = Array.from(files)
     const next = [...value]
-    for (const file of list) {
-      if (kind === 'photo') {
-        if (!PHOTO_TYPES.includes(file.type)) return setError(`${file.name}: use a PNG, JPEG or WebP image`)
-        if (file.size > PHOTO_MAX) return setError(`${file.name} is over 400 KB`)
-        if (next.filter((s) => s.kind === 'photo').length >= MAX_PHOTOS) return setError(`Up to ${MAX_PHOTOS} photos`)
-        next.push({ kind, name: file.name, data_url: await readAsDataUrl(file) })
-      } else {
-        if (!file.name.toLowerCase().endsWith('.glb')) return setError(`${file.name}: the 3D model must be a .glb file`)
-        if (file.size > MODEL_MAX) return setError(`${file.name} is over 5 MB`)
-        const without = next.filter((s) => s.kind !== 'model')
-        without.push({ kind, name: file.name, data_url: await readAsDataUrl(file) })
-        onChange(without)
-        return
-      }
+    for (const file of Array.from(files)) {
+      if (!PHOTO_TYPES.includes(file.type)) return setError(`${file.name}: use a PNG, JPEG or WebP image`)
+      if (file.size > PHOTO_MAX) return setError(`${file.name} is over 400 KB`)
+      if (next.filter((s) => s.kind === 'photo').length >= MAX_PHOTOS) return setError(`Up to ${MAX_PHOTOS} photos`)
+      next.push({ kind: 'photo', name: file.name, data_url: await readAsDataUrl(file) })
     }
     onChange(next)
+  }
+
+  async function addModel(file) {
+    setError('')
+    if (!file) return
+    if (!file.name.toLowerCase().endsWith('.glb')) return setError(`${file.name}: the 3D model must be a .glb file`)
+    if (file.size > MODEL_MAX) return setError(`${file.name} is over 5 MB`)
+    onChange([...value.filter((s) => s.kind !== 'model'), { kind: 'model', name: file.name, data_url: await readAsDataUrl(file) }])
   }
 
   const remove = (target) => onChange(value.filter((s) => s !== target))
 
   return (
     <div className="section">
-      <h2>Show respondents</h2>
-      <p className="hint">Attach photos or a 3D model of what they will rate. Respondents see it before the questions.</p>
-      <div className="field">
-        <label htmlFor="stim-photos">Photos <span className="hint">(up to {MAX_PHOTOS}, 400 KB each)</span></label>
-        <input id="stim-photos" className="input" type="file" accept={PHOTO_TYPES.join(',')} multiple
-          disabled={photos.length >= MAX_PHOTOS} onChange={(e) => { add(e.target.files, 'photo'); e.target.value = '' }} />
+      <h2>Show what they'll rate <span className="hint">(optional)</span></h2>
+      <div className="stim-tiles">
+        {photos.map((s, i) => (
+          <div key={i} className="stim-tile stim-tile--photo">
+            <img src={s.data_url} alt={s.name} />
+            <button type="button" className="stim-remove" aria-label={`Remove ${s.name}`} onClick={() => remove(s)}><X size={16} /></button>
+          </div>
+        ))}
+        {photos.length < MAX_PHOTOS && (
+          <label className="stim-tile stim-tile--add">
+            <input type="file" className="sr-only" accept={PHOTO_TYPES.join(',')} multiple onChange={(e) => { addPhotos(e.target.files); e.target.value = '' }} />
+            <ImagePlus size={22} aria-hidden="true" />
+            <span>Add photo</span>
+            <small>{photos.length}/{MAX_PHOTOS} · 400 KB</small>
+          </label>
+        )}
       </div>
-      {photos.length > 0 && (
-        <ul className="stimulus-list" aria-label="Attached photos">
-          {photos.map((s, i) => (
-            <li key={i} className="stimulus-item">
-              <img src={s.data_url} alt={s.name} className="stimulus-thumb" />
-              <span className="stimulus-name">{s.name}</span>
-              <button type="button" className="btn btn-ghost btn-sm" aria-label={`Remove ${s.name}`} onClick={() => remove(s)}><X size={16} aria-hidden="true" /></button>
-            </li>
-          ))}
-        </ul>
-      )}
-      <div className="field">
-        <label htmlFor="stim-model">3D model <span className="hint">(.glb, 5 MB, one file)</span></label>
-        <input id="stim-model" className="input" type="file" accept=".glb,model/gltf-binary"
-          disabled={!!model} onChange={(e) => { add(e.target.files, 'model'); e.target.value = '' }} />
-      </div>
-      {model && (
-        <ul className="stimulus-list" aria-label="Attached 3D model">
-          <li className="stimulus-item">
-            <span className="stimulus-name">{model.name}</span>
-            <button type="button" className="btn btn-ghost btn-sm" aria-label={`Remove ${model.name}`} onClick={() => remove(model)}><X size={16} aria-hidden="true" /></button>
-          </li>
-        </ul>
+      {model ? (
+        <div className="stim-model">
+          <Box size={22} aria-hidden="true" />
+          <span className="stim-model__name">{model.name}</span>
+          <button type="button" className="stim-remove stim-remove--inline" aria-label={`Remove ${model.name}`} onClick={() => remove(model)}><X size={16} /></button>
+        </div>
+      ) : (
+        <label className="stim-model stim-model--add">
+          <input type="file" className="sr-only" accept=".glb,model/gltf-binary" onChange={(e) => { addModel(e.target.files[0]); e.target.value = '' }} />
+          <Box size={22} aria-hidden="true" />
+          <span>Add a 3D model <small>.glb, up to 5 MB</small></span>
+        </label>
       )}
       {error && <p className="notice bad" role="alert">{error}</p>}
     </div>

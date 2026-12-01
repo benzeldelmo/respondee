@@ -66,7 +66,7 @@ export default function CreateStudy() {
     try {
       await api('/studies', { method: 'POST', body: { ...f, required_respondents: req, budget, criteria: crit, questions, stimuli } })
       await refreshMe()
-      toast(`Published. ${budget} tokens are held for respondents.`)
+      toast(`Published. ${budget} tokens are set aside as rewards.`)
       go('/my')
     } catch (err) {
       setError(err.message)
@@ -83,7 +83,7 @@ export default function CreateStudy() {
 
   return (
     <>
-      <div className="col-head"><div className="col-title"><h1>New study</h1></div></div>
+      <div className="col-head"><div className="col-title"><h1>New questionnaire</h1></div></div>
       <form className="page" onSubmit={publish} noValidate>
         <div className="field">
           <label htmlFor="caption">Post text</label>
@@ -91,7 +91,7 @@ export default function CreateStudy() {
         </div>
 
         <div className="section">
-          <h2>Study</h2>
+          <h2>About it</h2>
           <div className="field"><label htmlFor="title">Title</label>
             <input id="title" className="input" maxLength={150} value={f.title} onChange={set('title')} /></div>
           <div className="field"><label htmlFor="abstract">Abstract</label>
@@ -164,7 +164,7 @@ export default function CreateStudy() {
               </label>
               <fieldset className="field" style={{ border: 0, padding: 0 }}>
                 <legend className="label" style={{ marginBottom: 6 }}>Also require (asked privately)</legend>
-                <p className="hint" style={{ marginBottom: 8 }}>Students answer these privately before they can take your study. You only see whether they qualify.</p>
+                <p className="hint" style={{ marginBottom: 8 }}>Students answer these privately before they can take your questionnaire. You only see whether they qualify.</p>
                 {Object.keys(SENSITIVE).map((k) => {
                   const on = crit.sensitive[k] || []
                   const toggle = (v) => {
@@ -220,7 +220,7 @@ export default function CreateStudy() {
               <input id="budget" className="input" inputMode="numeric" value={f.budget} onChange={set('budget')} aria-invalid={!!budgetErr} aria-describedby="budget-msg" /></div>
           </div>
           <p id="budget-msg" className={budgetErr ? 'error' : 'hint'}>
-            {budgetErr || <>Each respondent earns <span className="chip chip-token num">+{reward} tokens</span>. The full budget is held now; unused tokens come back when you close the study.</>}
+            {budgetErr || <>Each respondent earns <span className="chip chip-token num">+{reward} tokens</span>. All of it is set aside now; unused tokens come back when you close the questionnaire.</>}
           </p>
         </div>
 
@@ -230,7 +230,7 @@ export default function CreateStudy() {
         </div>
 
         {error && <p className="notice bad" role="alert">{error}</p>}
-        <button className="btn btn-brand btn-block" disabled={!ready || busy} aria-busy={busy}>Publish · hold {budget} tokens</button>
+        <button className="btn btn-brand btn-block" disabled={!ready || busy} aria-busy={busy}>Publish · set aside {budget} tokens</button>
         {!ready && !busy && <p className="hint" style={{ textAlign: 'center' }}>Add a title, abstract, deadline and at least one finished question to publish.</p>}
       </form>
     </>

@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { api } from '../api'
+import AuthLayout from '../components/AuthLayout'
 
 // Demo: no email is sent. The reset link appears on screen (RESPONDEE_DEV_AUTH=1) and in the server log.
 export default function Forgot() {
@@ -22,7 +23,7 @@ export default function Forgot() {
   }
 
   return (
-    <div className="center-page">
+    <AuthLayout>
       <div className="auth-card">
         <a className="logo" href="#/welcome" style={{ padding: 0 }}>respondee</a>
         <div>
@@ -32,7 +33,7 @@ export default function Forgot() {
         {sent ? (
           <div className="notice good" role="status">
             <p>{sent.message}</p>
-            {sent.reset_link && <p className="hint"><b>Demo:</b> no email is sent. <a href={sent.reset_link}>Open the reset link</a></p>}
+            {sent.reset_link && <p className="hint"><a href={sent.reset_link}>Open the reset link</a></p>}
           </div>
         ) : (
           <form onSubmit={submit} noValidate style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
@@ -46,6 +47,6 @@ export default function Forgot() {
         )}
         <p className="hint" style={{ textAlign: 'center' }}><a href="#/login">Back to log in</a></p>
       </div>
-    </div>
+    </AuthLayout>
   )
 }

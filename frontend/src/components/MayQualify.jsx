@@ -33,7 +33,7 @@ export default function MayQualify({ onAnswered }) {
       <div className="may-qualify__head">
         <ListChecks size={18} aria-hidden="true" />
         <div style={{ flex: 1 }}>
-          <p className="label">{n === 1 ? '1 more study may fit you' : `${n} more studies may fit you`}</p>
+          <p className="label">{n === 1 ? '1 more questionnaire may fit you' : `${n} more questionnaires may fit you`}</p>
           <p className="hint">{q === 1 ? 'Answer 1 quick question to find out.' : `Answer ${q} quick questions to find out.`}</p>
         </div>
         <button className="btn btn-dark btn-sm" onClick={() => setOpen(!open)} aria-expanded={open}>{open ? 'Close' : 'Answer'}</button>

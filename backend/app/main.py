@@ -182,6 +182,11 @@ class StudyIn(BaseModel):
     stimuli: list[StimulusIn] = Field([], max_length=6)
 
 
+class StartIn(BaseModel):
+    consent: bool = False
+    share_name: bool = False  # anonymous unless the respondent opts in
+
+
 class AnswersIn(BaseModel):
     answers: dict[str, int | str | list[str] | dict[str, str | list[str]] | None]
 
@@ -433,7 +438,7 @@ def create_app(seed: bool = True) -> FastAPI:
         if not body.consent:
             raise HTTPException(422, "Please confirm you agree to share this answer")
         if body.field not in (study.criteria.get("sensitive") or {}):
-            raise HTTPException(422, "This study doesn't ask for that information")
+            raise HTTPException(422, "This questionnaire doesn't ask for that information")
         if body.value not in prof.SENSITIVE[body.field] + ["prefer_not"]:
             raise HTTPException(422, "Choose one of the listed answers")
         user.private[body.field] = body.value
@@ -529,19 +534,19 @@ def create_app(seed: bool = True) -> FastAPI:
     def same_community(user: User, study: Study) -> None:
         if study.community != user.community:
             name = communities.school_info(study.community)["name"]
-            raise HTTPException(403, f"This study is only open to students at {name}")
+            raise HTTPException(403, f"This questionnaire is only open to students at {name}")
 
     def visible_study(study_id: str, user: User) -> Study:
         study = get_study(study_id)
         if study.hidden and study.owner_id != user.id:
-            raise HTTPException(404, "Study not found")
+            raise HTTPException(404, "Questionnaire not found")
         same_community(user, study)
         return study
 
     def get_study(study_id: str):
         study = store.studies.get(study_id)
         if not study:
-            raise HTTPException(404, "Study not found")
+            raise HTTPException(404, "Questionnaire not found")
         return study
 
     @app.get("/api/feed")
@@ -556,7 +561,11 @@ def create_app(seed: bool = True) -> FastAPI:
     def study_detail(study_id: str, user: User = Depends(current_user)):
         study = visible_study(study_id, user)
         status, missing = matching.match(user, study.criteria)
-        return {**matching.study_out(store, study, user.id), "eligibility": {"status": status, "missing": missing}}
+        out = matching.study_out(store, study, user.id)
+        if study.owner_id != user.id and (study.id, user.id) not in store.consents:
+            out.pop("stimuli")  # attachments are for people taking part, not the public
+            out["stimulus_count"] = len(study.stimuli)
+        return {**out, "eligibility": {"status": status, "missing": missing}}
 
     @app.post("/api/eligibility/parse")
     def parse_eligibility(body: TextIn, user: User = Depends(current_user)):
@@ -610,7 +619,7 @@ def create_app(seed: bool = True) -> FastAPI:
                 raise HTTPException(422, err)
             stimuli_list.append({"id": store.new_id("st"), "kind": item.kind, "name": item.name.strip(), "data_url": item.data_url})
         try:
-            tokens.debit(store, user.id, body.budget, "hold", f"Held for study: {body.title}")
+            tokens.debit(store, user.id, body.budget, "hold", f"Set aside for: {body.title}")
         except tokens.InsufficientTokens as e:
             raise HTTPException(400, str(e))
         study = Study(
@@ -634,22 +643,30 @@ def create_app(seed: bool = True) -> FastAPI:
                  "response_count": matching.answered_count(store, s.id)} for s in own]
 
     @app.post("/api/studies/{study_id}/start")
-    def start(study_id: str, user: User = Depends(current_user)):
-        visible_study(study_id, user)
-        store.starts.setdefault((study_id, user.id), time.time())
-        return {"ok": True}
+    def start(study_id: str, body: StartIn | None = None, user: User = Depends(current_user)):
+        study = visible_study(study_id, user)
+        if not (body and body.consent):
+            raise HTTPException(400, "Agree to take part before you start")
+        now = time.time()
+        store.consents.setdefault((study_id, user.id), now)
+        store.share_name[(study_id, user.id)] = body.share_name
+        store.starts.setdefault((study_id, user.id), now)
+        return {"ok": True, "stimuli": study.stimuli}
 
     @app.post("/api/studies/{study_id}/responses")
     def respond(study_id: str, body: AnswersIn, user: User = Depends(current_user)):
         study = visible_study(study_id, user)
         if study.owner_id == user.id:
-            raise HTTPException(403, "You can't answer your own study")
+            raise HTTPException(403, "You can't answer your own questionnaire")
+        consented_at = store.consents.get((study.id, user.id))
+        if consented_at is None:
+            raise HTTPException(400, "Agree to take part before you answer")
         if matching.match(user, study.criteria)[0] != "eligible":
-            raise HTTPException(403, "You don't meet this study's eligibility")
+            raise HTTPException(403, "This questionnaire is for students with a different profile")
         if matching.has_answered(store, study.id, user.id):
-            raise HTTPException(409, "You already answered this study")
+            raise HTTPException(409, "You already answered this questionnaire")
         if study.status != "open" or matching.is_full(store, study):
-            raise HTTPException(409, "This study is no longer taking responses")
+            raise HTTPException(409, "This questionnaire is no longer taking responses")
         for q in study.questions:
             err = quality.answer_error(q, body.answers.get(q.id))
             if err:
@@ -660,7 +677,8 @@ def create_app(seed: bool = True) -> FastAPI:
         flags = quality.quality_flags(study.questions, answers, duration)
         resp = Response(id=store.new_id("r"), study_id=study.id, user_id=user.id, answers=answers,
                         duration_seconds=round(duration, 1), flags=flags,
-                        status="flagged" if flags else "valid")
+                        status="flagged" if flags else "valid", consented_at=consented_at,
+                        respondent_name=user.name if store.share_name.get((study.id, user.id)) else None)
         store.responses[resp.id] = resp
         if not flags:
             pay(study, user.id)
@@ -687,7 +705,7 @@ def create_app(seed: bool = True) -> FastAPI:
         return {
             "study": matching.study_out(store, study, user.id),
             "stats": analysis.compute_stats(study, rs),
-            "responses": [{"id": r.id, "status": r.status, "flags": r.flags,
+            "responses": [{"id": r.id, "name": r.respondent_name, "status": r.status, "flags": r.flags,
                            "duration_seconds": r.duration_seconds, "sample": r.sample} for r in rs],
             "has_sample": any(r.sample for r in rs),
             "insight": study.insight,
@@ -695,7 +713,7 @@ def create_app(seed: bool = True) -> FastAPI:
 
     def export_rows(study: Study) -> list[dict]:
         rs = sorted(study_responses(study.id), key=lambda r: (r.submitted_at, r.id))
-        return [{"n": i + 1, "status": r.status, "flags": r.flags, "duration_seconds": r.duration_seconds,
+        return [{"n": i + 1, "name": r.respondent_name, "status": r.status, "flags": r.flags, "duration_seconds": r.duration_seconds,
                  "sample": r.sample, "submitted_at": r.submitted_at, "answers": r.answers} for i, r in enumerate(rs)]
 
     @app.get("/api/studies/{study_id}/export")
@@ -714,11 +732,11 @@ def create_app(seed: bool = True) -> FastAPI:
         w = csv.writer(buf)
         if study.stimuli:  # what respondents rated; only written when there is something to name
             w.writerow([csv_cell("Stimuli: " + "; ".join(s["name"] for s in study.stimuli))])
-        w.writerow(["Respondent", "Submitted", "Status", "Sample", "Duration (s)", "Flags"]
+        w.writerow(["Respondent", "Name", "Submitted", "Status", "Sample", "Duration (s)", "Flags"]
                    + [f"{i + 1}. {q.text}" for i, q in enumerate(study.questions)])
         for r in export_rows(study):
             when = datetime.fromtimestamp(r["submitted_at"], PH).strftime("%Y-%m-%d %H:%M")
-            w.writerow([csv_cell(x) for x in [r["n"], when, r["status"], "yes" if r["sample"] else "no",
+            w.writerow([csv_cell(x) for x in [r["n"], r["name"] or "Anonymous", when, r["status"], "yes" if r["sample"] else "no",
                                                 r["duration_seconds"], "; ".join(r["flags"])]
                         + [qtypes.answer_text(q, r["answers"].get(q.id)) for q in study.questions]])
         return RawResponse(buf.getvalue(), media_type="text/csv; charset=utf-8",
@@ -754,7 +772,7 @@ def create_app(seed: bool = True) -> FastAPI:
     def add_stimulus(study_id: str, body: StimulusIn, user: User = Depends(current_user)):
         study = own_study(study_id, user)
         if study_responses(study.id):
-            raise HTTPException(409, "Stimuli can't change after people have answered")
+            raise HTTPException(409, "Attachments can't change after people have answered")
         err = stimuli.check(body.kind, body.name, body.data_url) or stimuli.count_error(study.stimuli, body.kind)
         if err:
             raise HTTPException(422, err)
@@ -765,20 +783,20 @@ def create_app(seed: bool = True) -> FastAPI:
     def remove_stimulus(study_id: str, stimulus_id: str, user: User = Depends(current_user)):
         study = own_study(study_id, user)
         if study_responses(study.id):
-            raise HTTPException(409, "Stimuli can't change after people have answered")
+            raise HTTPException(409, "Attachments can't change after people have answered")
         study.stimuli = [s for s in study.stimuli if s["id"] != stimulus_id]
         return matching.study_out(store, study, user.id)
 
     @app.post("/api/studies/{study_id}/insights")
     def insights(study_id: str, user: User = Depends(current_user)):
         study = own_study(study_id, user)
-        if not live_ai():
-            study.insight = ai_demo.summary()
-            return {"summary": study.insight, "cost": 0, "demo": True}
         try:
             tokens.debit(store, user.id, INSIGHT_COST, "ai", f"AI insights: {study.title}")
         except tokens.InsufficientTokens as e:
             raise HTTPException(400, str(e))
+        if not live_ai():
+            study.insight = ai_demo.summary()
+            return {"summary": study.insight, "cost": INSIGHT_COST, "demo": True}
         payload = {"title": study.title, "abstract": study.abstract,
                    "stats": analysis.compute_stats(study, study_responses(study.id))}
         try:

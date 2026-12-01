@@ -6,3 +6,11 @@ node_modules/
 dist/
 .superpowers/
 .DS_Store
+
+# Pitch and video projects stay local (large media)
+ad-video/
+pitch-deck/
+pitch-final/
+pitch-ui/
+pitch-video/
+reel/

@@ -16,6 +16,43 @@ export async function api(path, { method = 'GET', body } = {}) {
   return data
 }
 
+// Sends a form (for file uploads). The browser sets the multipart boundary itself.
+export async function upload(path, form) {
+  const headers = {}
+  const session = localStorage.getItem('session')
+  const uid = localStorage.getItem('userId')
+  if (session) headers.Authorization = `Bearer ${session}`
+  else if (uid) headers['X-User-Id'] = uid
+  const res = await fetch(`/api${path}`, { method: 'POST', headers, body: form })
+  const data = await res.json().catch(() => ({}))
+  if (!res.ok) {
+    const d = data.detail
+    throw new Error(Array.isArray(d) ? d.map((e) => e.msg).join('; ') : d || `Request failed (${res.status})`)
+  }
+  return data
+}
+
+// Fetches a file the signed-in user is allowed to see and saves it under `filename`.
+export async function download(path, filename) {
+  const headers = {}
+  const session = localStorage.getItem('session')
+  const uid = localStorage.getItem('userId')
+  if (session) headers.Authorization = `Bearer ${session}`
+  else if (uid) headers['X-User-Id'] = uid
+  const res = await fetch(`/api${path}`, { headers })
+  if (!res.ok) throw new Error(`Download failed (${res.status})`)
+  saveBlob(await res.blob(), filename)
+}
+
+export function saveBlob(blob, filename) {
+  const url = URL.createObjectURL(blob)
+  const a = Object.assign(document.createElement('a'), { href: url, download: filename })
+  document.body.append(a)
+  a.click()
+  a.remove()
+  setTimeout(() => URL.revokeObjectURL(url), 1000)
+}
+
 export function timeAgo(seconds) {
   const s = Math.max(0, Date.now() / 1000 - seconds)
   if (s < 60) return 'now'

@@ -1,0 +1,105 @@
+import { useEffect, useRef, useState } from 'react'
+import { api } from '../api'
+
+const GSI_SRC = 'https://accounts.google.com/gsi/client'
+
+function loadGsi() {
+  if (window.google?.accounts?.id) return Promise.resolve()
+  return new Promise((resolve, reject) => {
+    const s = document.createElement('script')
+    s.src = GSI_SRC
+    s.async = true
+    s.onload = resolve
+    s.onerror = () => reject(new Error('Could not load Google sign-in. Check your connection.'))
+    document.head.appendChild(s)
+  })
+}
+
+function GoogleG() {
+  return (
+    <svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true">
+      <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z" />
+      <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z" />
+      <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z" />
+      <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z" />
+    </svg>
+  )
+}
+
+// "or" + one full-width Google button under the email form. Real Google when GOOGLE_CLIENT_ID is set
+// (the server only accepts university accounts). Without it, a demo step asks for the university email.
+export default function GoogleSignIn({ config, onSignedIn, mode = 'login' }) {
+  const slot = useRef(null)
+  const done = useRef(onSignedIn)
+  done.current = onSignedIn
+  const [error, setError] = useState('')
+  const [demo, setDemo] = useState({ open: false, name: '', email: '', busy: false })
+  const live = !!config?.google_client_id
+  const label = mode === 'signup' ? 'Sign up with Google' : 'Continue with Google'
+
+  useEffect(() => {
+    if (!live || !slot.current) return
+    let on = true
+    loadGsi()
+      .then(() => {
+        if (!on) return
+        window.google.accounts.id.initialize({
+          client_id: config.google_client_id,
+          callback: async ({ credential }) => {
+            setError('')
+            try {
+              const r = await api('/auth/google', { method: 'POST', body: { credential } })
+              done.current({ ...r.user, token: r.token })
+            } catch (err) {
+              setError(err.message)
+            }
+          },
+        })
+        window.google.accounts.id.renderButton(slot.current, {
+          type: 'standard', theme: 'outline', size: 'large', shape: 'pill',
+          text: mode === 'signup' ? 'signup_with' : 'continue_with', width: Math.min(400, slot.current.offsetWidth || 400),
+        })
+      })
+      .catch((e) => setError(e.message))
+    return () => { on = false }
+  }, [live, config, mode])
+
+  async function demoSignIn(e) {
+    e.preventDefault()
+    setError('')
+    setDemo((d) => ({ ...d, busy: true }))
+    try {
+      done.current(await api('/signup', { method: 'POST', body: { name: demo.name.trim(), email: demo.email.trim() } }))
+    } catch (err) {
+      setError(err.message)
+      setDemo((d) => ({ ...d, busy: false }))
+    }
+  }
+
+  if (!live && !config?.dev_auth) return null
+
+  return (
+    <div className="social-signin">
+      <div className="rule-label"><span>or</span></div>
+      {live
+        ? <div ref={slot} className="gsi-slot" />
+        : <button type="button" className="btn btn-ghost btn-block btn-google" aria-expanded={demo.open}
+            onClick={() => setDemo((d) => ({ ...d, open: !d.open }))}><GoogleG /> {label}</button>}
+      {!live && demo.open && (
+        <form className="social-demo" onSubmit={demoSignIn} noValidate>
+          <div className="field">
+            <label htmlFor="g-name">Full name</label>
+            <input id="g-name" className="input" value={demo.name} autoComplete="name" onChange={(e) => setDemo((d) => ({ ...d, name: e.target.value }))} />
+          </div>
+          <div className="field">
+            <label htmlFor="g-email">University Google account</label>
+            <input id="g-email" type="email" className="input" placeholder="you@g.batstate-u.edu.ph" value={demo.email} autoComplete="email"
+              onChange={(e) => setDemo((d) => ({ ...d, email: e.target.value }))} />
+          </div>
+          <button className="btn btn-dark btn-block" disabled={demo.busy || !demo.name.trim() || !demo.email.trim()} aria-busy={demo.busy}>{label}</button>
+        </form>
+      )}
+      {error && <p className="error" role="alert">{error}</p>}
+    </div>
+  )
+}

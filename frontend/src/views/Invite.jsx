@@ -40,22 +40,22 @@ export default function Invite({ token }) {
   }
 
   let action
-  if (closed) action = <p className="notice warn">This study is no longer taking responses.</p>
+  if (closed) action = <p className="notice warn">This questionnaire is no longer taking responses.</p>
   else if (!me) action = <button className="btn btn-brand btn-block" onClick={signUp}>Sign up to answer and earn +{inv.reward} tokens</button>
-  else if (sameSchool) action = <a className="btn btn-brand btn-block" href={`#/study/${inv.id}`}>Answer this study</a>
-  else action = <p className="notice warn">Only students at {inv.community_name} can answer this study.</p>
+  else if (sameSchool) action = <a className="btn btn-brand btn-block" href={`#/study/${inv.id}`}>Answer this questionnaire</a>
+  else action = <p className="notice warn">Only students at {inv.community_name} can answer this questionnaire.</p>
 
   return (
     <main className="invite">
       <a className="logo" href="#/welcome" style={{ padding: 0 }}>respondee</a>
       <div className="invite-head">
-        <h1>{first} invited you to answer their study</h1>
+        <h1>{first} invited you to answer their questionnaire</h1>
       </div>
       <div className="bleed">
         <StudyPost study={study} preview hideActions />
       </div>
       <section>
-        <h2>About this study</h2>
+        <h2>About this questionnaire</h2>
         <p style={{ marginTop: 6, whiteSpace: 'pre-wrap' }}>{inv.abstract}</p>
       </section>
       {action}

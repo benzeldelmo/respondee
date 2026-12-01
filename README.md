@@ -28,7 +28,7 @@ Settings in `backend/.env`:
 | `GEMINI_API_KEY` | Gemini key for the two AI features. Without it the app runs and the AI buttons say AI is unavailable (no tokens charged). |
 | `GEMINI_MODEL` | Defaults to `gemini-3.5-flash`. |
 | `GOOGLE_CLIENT_ID` | OAuth Client ID for Sign in with Google (Google Cloud Console → Credentials → OAuth client ID → Web application; Authorized JavaScript origin `http://localhost:5173`). Empty = demo mode. |
-| `RESPONDEE_OPEN_SCHOOLS` | Email domains allowed to sign up, comma-separated. Default `batstate-u.edu.ph`. |
+| `RESPONDEE_ADMIN_EMAILS` | Emails with admin access, comma-separated. |
 | `RESPONDEE_DEV_AUTH` | `1` keeps demo sign-in (email form, demo researcher) on even when Google is configured. |
 
 > **Never deploy publicly in demo mode.** Without `GOOGLE_CLIENT_ID` (or with `RESPONDEE_DEV_AUTH=1`), anyone can sign in as any email or act as any user id. Set `GOOGLE_CLIENT_ID` and leave `RESPONDEE_DEV_AUTH` unset before putting it online.
@@ -48,7 +48,7 @@ Open http://localhost:5173. Set `VITE_PUBLIC_URL` (in `frontend/.env`) to the de
 ## Accounts
 
 - **Google:** with `GOOGLE_CLIENT_ID` set, students press "Continue with Google" and use their `@g.batstate-u.edu.ph` account.
-- **Demo mode:** type any name and a `…@g.batstate-u.edu.ph` email (no password; the same email logs you back in). Other schools get "open to BatStateU students for now"; non-university emails are refused.
+- **Demo mode:** type any name and a `…@g.batstate-u.edu.ph` email (no password; the same email logs you back in). Recognized universities (BatStateU, UP, and any an admin approves) can sign up and join their own community; other university emails can send a request; non-university emails are refused.
 - **Demo researcher (Mika Reyes):** "Use demo researcher account" on the sign-in page. Owns "Social media use and study habits of IT students" with 25 sample responses (2 flagged).
 
 Seeded responses, hearts and comments are sample data and are labeled "Sample data" on the results page.
@@ -58,7 +58,9 @@ Seeded responses, hearts and comments are sample data and are labeled "Sample da
 Restart the backend first for clean numbers. Record at laptop size (1440 wide) and phone size (390 wide, browser device mode).
 
 1. **Landing** `http://localhost:5173/` — the phone demo plays in the hero. Scroll once, press Get Started.
-2. **Sign in** as a new student. Optionally try `@up.edu.ph` first to show "open to BatStateU students for now".
+- **Admin side:** sign in (demo mode) with `admin@g.batstate-u.edu.ph` to open `#/admin`: university requests, users, studies, reports, messages, ads and the audit log. Admin endpoints need a real session token; the demo `X-User-Id` header is refused.
+
+2. **Sign in** as a new student. Optionally sign in with `@up.edu.ph` in another browser to show that it gets its own community and can't see BatStateU studies.
 3. **Step 1:** age 20, Female, type "Lipa" and pick it, type "Information" and pick BS Information Technology, 3rd. Continue.
 4. **Step 2:** press "Skip for now". The welcome card counts up to 20 tokens.
 5. **May fit you:** the feed shows "1 more study may fit you". Answer → pick Working student → Save, then the work question → Save. "Working students and academic load" appears in the feed.

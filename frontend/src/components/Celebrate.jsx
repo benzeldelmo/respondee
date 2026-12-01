@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
+import { reducedMotion } from '../theme'
 
 const COLORS = ['var(--token)', 'var(--brand)', '#c4b5fd', 'var(--token)']
 
 // One orchestrated moment: tokens count up while coins fall. Reduced motion shows the final state.
 export default function Celebrate({ amount, title, body, primary, onClose }) {
-  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches
+  const reduce = reducedMotion()
   const [shown, setShown] = useState(reduce ? amount : 0)
   const btn = useRef(null)
 

@@ -51,10 +51,10 @@ def test_google_bad_token_401(client, stub):
     assert login(client, "bad").status_code == 401
 
 
-def test_google_school_not_open_400(client, stub):
-    stub["value"] = {**CLAIMS, "email": "bea@up.edu.ph"}
+def test_google_unrecognized_university_403(client, stub):
+    stub["value"] = {**CLAIMS, "email": "bea@dlsu.edu.ph"}
     r = login(client)
-    assert r.status_code == 400 and "for now" in r.json()["detail"]
+    assert r.status_code == 403 and "isn't on Respondee yet" in r.json()["detail"]
 
 
 def test_bearer_session_works(client, stub):

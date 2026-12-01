@@ -1,23 +1,12 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { api } from '../api'
+import AuthLayout from '../components/AuthLayout'
 import { useApp } from '../app-context'
+import GoogleSignIn from '../components/GoogleSignIn'
+import PasswordInput from '../components/PasswordInput'
 import UniversityBadge from '../components/UniversityBadge'
 import { go } from '../router'
 import { finishSignIn } from './auth-shared'
-
-const GSI_SRC = 'https://accounts.google.com/gsi/client'
-
-function loadGsi() {
-  if (window.google?.accounts?.id) return Promise.resolve()
-  return new Promise((resolve, reject) => {
-    const s = document.createElement('script')
-    s.src = GSI_SRC
-    s.async = true
-    s.onload = resolve
-    s.onerror = () => reject(new Error('Could not load Google sign-in. Check your connection.'))
-    document.head.appendChild(s)
-  })
-}
 
 export default function SignUp() {
   const { setUser, toast } = useApp()
@@ -28,7 +17,6 @@ export default function SignUp() {
   const [confirm, setConfirm] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
-  const googleBtn = useRef(null)
   const [uni, setUni] = useState(null) // lookup result for the typed email
   const [req, setReq] = useState({ open: false, name: '', note: '', sent: false, busy: false, error: '' })
 
@@ -59,36 +47,7 @@ export default function SignUp() {
     api('/auth/config').then(setConfig).catch(() => setConfig({ google_client_id: null, dev_auth: true }))
   }, [])
 
-  function signedIn(u) {
-    finishSignIn(setUser, toast, u)
-  }
-
-  useEffect(() => {
-    if (!config?.google_client_id || !googleBtn.current) return
-    let live = true
-    loadGsi()
-      .then(() => {
-        if (!live) return
-        window.google.accounts.id.initialize({
-          client_id: config.google_client_id,
-          callback: async ({ credential }) => {
-            setError('')
-            setBusy(true)
-            try {
-              const r = await api('/auth/google', { method: 'POST', body: { credential } })
-              signedIn({ ...r.user, token: r.token })
-            } catch (err) {
-              setError(err.message)
-            } finally {
-              setBusy(false)
-            }
-          },
-        })
-        window.google.accounts.id.renderButton(googleBtn.current, { theme: 'outline', size: 'large', text: 'continue_with', shape: 'pill', width: 320 })
-      })
-      .catch((e) => setError(e.message))
-    return () => { live = false }
-  }, [config]) // eslint-disable-line react-hooks/exhaustive-deps
+  const signedIn = (u) => finishSignIn(setUser, toast, u)
 
   async function submit(e) {
     e.preventDefault()
@@ -111,24 +70,15 @@ export default function SignUp() {
   }
 
   return (
-    <div className="center-page">
+    <AuthLayout>
       <div className="auth-card">
         <a className="logo" href="#/welcome" style={{ padding: 0 }}>respondee</a>
         <div>
-          <h1>Sign up or log in</h1>
-          <p className="muted">Use your university email and a password, or your university Google account. New here? Finish your background questions to get your welcome gift.</p>
+          <h1>Create your account</h1>
+          <p className="muted">Use your university email. Finish two short steps after this and your welcome gift is yours.</p>
         </div>
 
-        {config?.google_client_id && (
-          <div className="google-slot" aria-busy={busy}>
-            <div ref={googleBtn} />
-          </div>
-        )}
-        {error && <p className="error" role="alert">{error}</p>}
-
-        {(
-          <form onSubmit={submit} noValidate style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
-            {config?.google_client_id && <p className="hint" style={{ textAlign: 'center' }}>or, with email and password</p>}
+        <form onSubmit={submit} noValidate className="auth-form">
             <div className="field">
               <label htmlFor="name">Full name</label>
               <input id="name" className="input" value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" required />
@@ -141,13 +91,13 @@ export default function SignUp() {
             </div>
             <div className="field">
               <label htmlFor="password">Password</label>
-              <input id="password" type="password" className="input" value={password} minLength={8}
+              <PasswordInput id="password" value={password} minLength={8}
                 onChange={(e) => setPassword(e.target.value)} autoComplete="new-password" required />
               <p className="hint">At least 8 characters.</p>
             </div>
             <div className="field">
               <label htmlFor="confirm">Confirm password</label>
-              <input id="confirm" type="password" className="input" value={confirm}
+              <PasswordInput id="confirm" value={confirm}
                 onChange={(e) => setConfirm(e.target.value)} autoComplete="new-password" required />
             </div>
             {uni?.recognized && <UniversityBadge name={uni.name} logo={uni.logo} note="Your university community" />}
@@ -179,12 +129,15 @@ export default function SignUp() {
                 )}
               </div>
             )}
-            <button className="btn btn-brand btn-block" disabled={busy || !name.trim() || !email.trim() || password.length < 8 || uni?.recognized === false} aria-busy={busy}>Create account</button>
-            <p className="hint" style={{ textAlign: 'center' }}>Already have an account? <a href="#/login">Log in</a></p>
-            {config?.dev_auth && <button type="button" className="btn btn-ghost btn-block" onClick={useDemo}>Use demo researcher account</button>}
+            {error && <p className="error" role="alert">{error}</p>}
+            <button className="btn btn-brand btn-block" disabled={busy || !name.trim() || !email.trim() || password.length < 8 || uni?.recognized === false} aria-busy={busy}>Sign up</button>
           </form>
-        )}
+
+        <GoogleSignIn config={config} onSignedIn={signedIn} mode="signup" />
+
+        <p className="auth-foot">Already have an account? <a href="#/login"><b>Log in</b></a></p>
+        {config?.dev_auth && <button type="button" className="btn btn-ghost btn-block" onClick={useDemo}>Maiki Kin Tos (Demo Account)</button>}
       </div>
-    </div>
+    </AuthLayout>
   )
 }

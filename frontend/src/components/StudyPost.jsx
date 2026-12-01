@@ -4,6 +4,7 @@ import { api, timeAgo } from '../api'
 import { useApp } from '../app-context'
 import { go } from '../router'
 import Avatar from './Avatar'
+import ReportButton from './ReportButton'
 import ShareSheet from './ShareSheet'
 
 export function eligibilityLine(c = {}) {
@@ -30,7 +31,7 @@ export function deadlineLabel(d) {
 }
 
 export default function StudyPost({ study, action, preview = false, hideActions = false, onChange }) {
-  const { toast } = useApp()
+  const { toast, me } = useApp()
   const p = study.post
   const [heart, setHeart] = useState({ on: p.hearted, n: p.heart_count })
   const [sharing, setSharing] = useState(false)
@@ -55,7 +56,7 @@ export default function StudyPost({ study, action, preview = false, hideActions 
 
   return (
     <article className="post">
-      <Avatar name={p.author.name} />
+      <Avatar name={p.author.name} photo={p.author.photo} />
       <div style={{ minWidth: 0 }}>
         <div className="post-head">
           <b>{p.author.name}</b>
@@ -66,7 +67,7 @@ export default function StudyPost({ study, action, preview = false, hideActions 
         <div className={`study-card ${preview ? '' : 'clickable'}`} onClick={open}>
           <span className="chip chip-cat">{study.category || 'Category'}</span>
           <h3>
-            {preview ? study.title || 'Your study title' : (
+            {preview ? study.title || 'Your questionnaire title' : (
               <a href={`#/study/${study.id}`} onClick={(e) => e.stopPropagation()} style={{ color: 'inherit', textDecoration: 'none' }}>{study.title}</a>
             )}
           </h3>
@@ -92,6 +93,7 @@ export default function StudyPost({ study, action, preview = false, hideActions 
           <button className={`icon-btn ${sharing ? 'is-open' : ''}`} onClick={() => !preview && setSharing(true)} aria-haspopup="dialog" aria-label="Share">
             <Share size={20} aria-hidden="true" /> Share
           </button>
+          {!preview && me && study.owner_id !== me.id && <><span className="spacer" /><ReportButton kind="study" targetId={study.id} /></>}
         </div>}
         {sharing && study.invite_token && <ShareSheet study={study} onClose={() => setSharing(false)} />}
       </div>

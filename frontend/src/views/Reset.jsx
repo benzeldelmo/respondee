@@ -1,7 +1,9 @@
 import { useState } from 'react'
 import { api } from '../api'
+import AuthLayout from '../components/AuthLayout'
 import { useApp } from '../app-context'
 import { finishSignIn } from './auth-shared'
+import PasswordInput from '../components/PasswordInput'
 
 export default function Reset({ token }) {
   const { setUser, toast } = useApp()
@@ -26,7 +28,7 @@ export default function Reset({ token }) {
   }
 
   return (
-    <div className="center-page">
+    <AuthLayout>
       <div className="auth-card">
         <a className="logo" href="#/welcome" style={{ padding: 0 }}>respondee</a>
         <div>
@@ -39,18 +41,18 @@ export default function Reset({ token }) {
           <form onSubmit={submit} noValidate style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
             <div className="field">
               <label htmlFor="new-password">New password</label>
-              <input id="new-password" type="password" className="input" value={password} minLength={8} onChange={(e) => setPassword(e.target.value)} autoComplete="new-password" required />
+              <PasswordInput id="new-password" value={password} minLength={8} onChange={(e) => setPassword(e.target.value)} autoComplete="new-password" required />
               <p className="hint">At least 8 characters.</p>
             </div>
             <div className="field">
               <label htmlFor="new-confirm">Confirm new password</label>
-              <input id="new-confirm" type="password" className="input" value={confirm} onChange={(e) => setConfirm(e.target.value)} autoComplete="new-password" required />
+              <PasswordInput id="new-confirm" value={confirm} onChange={(e) => setConfirm(e.target.value)} autoComplete="new-password" required />
             </div>
             {error && <p className="error" role="alert">{error} {error.includes('invalid') && <a href="#/forgot">Request a new link</a>}</p>}
             <button className="btn btn-brand btn-block" disabled={busy || password.length < 8} aria-busy={busy}>Save password and log in</button>
           </form>
         )}
       </div>
-    </div>
+    </AuthLayout>
   )
 }

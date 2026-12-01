@@ -1,6 +1,10 @@
-import { Compass, FlaskConical, Home, PlusSquare, Wallet } from 'lucide-react'
+import { ChevronRight, Compass, FlaskConical, Home, PlusSquare, Wallet } from 'lucide-react'
 import { useApp } from '../app-context'
 import Avatar from './Avatar'
+import TokenCoin from './TokenCoin'
+
+// Optical sizes for the phone tab bar: boxy glyphs are drawn smaller so every icon looks the same size
+const OPTICAL = { create: 20, wallet: 20, my: 21 }
 
 const NAV = [
   { name: 'feed', href: '#/', label: 'Home', icon: Home },
@@ -10,7 +14,6 @@ const NAV = [
   { name: 'wallet', href: '#/wallet', label: 'Wallet', icon: Wallet },
 ]
 
-import { FIELDS as CATEGORIES } from '../data/fields'
 
 export default function Shell({ route, children }) {
   const { me } = useApp()
@@ -25,10 +28,10 @@ export default function Shell({ route, children }) {
               <Icon size={24} aria-hidden="true" /> {label}
             </a>
           ))}
-          <a className="btn btn-brand" href="#/create">New study</a>
+          <a className="btn btn-brand" href="#/create" data-spot="new-questionnaire">New questionnaire</a>
           {me && (
             <a className="me-row" href="#/profile" aria-current={active('profile')}>
-              <Avatar name={me.name} />
+              <Avatar name={me.name} photo={me.photo} />
               <span style={{ minWidth: 0 }}>
                 <b style={{ display: 'block' }}>{me.name}</b>
                 <span className="muted" style={{ fontSize: 13 }}>{me.profile?.program || 'Finish your profile'}</span>
@@ -42,36 +45,30 @@ export default function Shell({ route, children }) {
         <a className="logo" href="#/">respondee</a>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
           {me && <a href="#/wallet" className="chip chip-token num" aria-label={`${me.balance} tokens`}>{me.balance} tokens</a>}
-          {me && <a href="#/profile" aria-label="Profile"><Avatar name={me.name} size="sm" /></a>}
+          {me && <a href="#/profile" aria-label="Profile"><Avatar name={me.name} photo={me.photo} size="sm" /></a>}
         </div>
       </header>
 
       <main className="col" id="main">{children}</main>
 
       <div className="rail-right">
-        <aside aria-label="Your tokens and categories">
+        <aside aria-label="Your tokens">
           {me && (
-            <div className="panel balance">
+            <a className="panel balance balance--rail" href="#/wallet">
+              <TokenCoin size={64} className="balance__coin" />
               <h2>Your tokens</h2>
               <div className="big num">{me.balance}</div>
-              <p>Answer studies to earn more. Tokens pay for your own studies.</p>
-            </div>
+              <p>Answer questionnaires or watch a short ad to earn more. Tokens fund your own questionnaires.</p>
+              <span className="balance__cta">Open wallet <ChevronRight size={16} aria-hidden="true" /></span>
+            </a>
           )}
-          <div className="panel">
-            <h2>Categories</h2>
-            <div className="chips">
-              {CATEGORIES.slice(0, 8).map((c) => (
-                <a key={c} className="chip chip-cat" href="#/explore" style={{ textDecoration: 'none' }}>{c}</a>
-              ))}
-            </div>
-          </div>
         </aside>
       </div>
 
       <nav className="tabbar" aria-label="Main">
         {NAV.map(({ name, href, label, short, icon: Icon }) => (
-          <a key={name} href={href} aria-current={active(name)}>
-            <Icon size={24} aria-hidden="true" />
+          <a key={name} href={href} aria-current={active(name)} data-spot={name === 'create' ? 'new-study' : undefined}>
+            <span className="tab-ic"><Icon size={OPTICAL[name] || 22} strokeWidth={2} aria-hidden="true" /></span>
             {short || label}
           </a>
         ))}

@@ -5,7 +5,7 @@ import time
 
 from app import ai
 from app.store import Question
-from conftest import h, make_study, signup
+from conftest import agree, h, make_study, signup
 
 QS = [
     Question(id="q1", type="mc", text="Do you work?", options=["Yes", "No"]),
@@ -16,6 +16,7 @@ QS = [
 
 def answer(client, user, study, answers):
     client.app.state.store.starts[(study.id, user["id"])] = time.time() - 120
+    agree(client, study.id, user)
     r = client.post(f"/api/studies/{study.id}/responses", json={"answers": answers}, headers=h(user))
     assert r.status_code == 200, r.text
 
@@ -57,11 +58,11 @@ def test_export_csv(client):
     assert r.status_code == 200 and r.headers["content-type"].startswith("text/csv")
     assert "attachment" in r.headers["content-disposition"]
     rows = list(csv.reader(io.StringIO(r.text)))
-    assert rows[0] == ["Respondent", "Submitted", "Status", "Sample", "Duration (s)", "Flags",
+    assert rows[0] == ["Respondent", "Name", "Submitted", "Status", "Sample", "Duration (s)", "Flags",
                        "1. Do you work?", "2. I feel tired", "3. Anything else?"]
     assert len(rows) == 3
-    assert rows[1][0] == "1" and rows[1][6:] == ["Yes", "4", "Long days"]
-    assert rows[2][8] == "'=SUM(A1:A9)"  # formula injection neutralised
+    assert rows[1][0] == "1" and rows[1][1] == "Anonymous" and rows[1][7:] == ["Yes", "4", "Long days"]
+    assert rows[2][9] == "'=SUM(A1:A9)"  # formula injection neutralised
 
 
 def test_insight_kept_for_export(client, monkeypatch):

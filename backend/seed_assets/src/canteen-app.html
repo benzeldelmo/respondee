@@ -1,0 +1,73 @@
+<!doctype html>
+<!-- Seed asset: three prototype screens of a fictional canteen pre-order app ("KainNa"), rendered to PNG
+     with headless Chrome for the demo study "Rate our canteen pre-order app". Pick a screen with #menu, #cart, #ready. -->
+<html><head><meta charset="utf-8"><style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{width:390px;height:844px;font:15px/1.4 -apple-system,"Segoe UI",system-ui,sans-serif;color:#1c1917;background:#fffaf5;overflow:hidden}
+.bar{height:44px;display:flex;justify-content:space-between;align-items:center;padding:0 22px;font-weight:600;font-size:14px}
+.top{padding:6px 20px 14px}
+.brand{font-weight:800;font-size:24px;letter-spacing:-.02em;color:#ea580c}
+.sub{color:#78716c;font-size:13px}
+.search{margin:4px 20px 14px;height:44px;border-radius:14px;background:#fff;border:1px solid #f1e4d8;display:flex;align-items:center;padding:0 14px;color:#a8a29e}
+.chips{display:flex;gap:8px;padding:0 20px 14px}
+.chip{padding:7px 14px;border-radius:999px;background:#fff;border:1px solid #f1e4d8;font-weight:600;font-size:13px}
+.chip.on{background:#1c1917;color:#fff;border-color:#1c1917}
+.item{display:flex;gap:14px;align-items:center;margin:0 20px 12px;padding:12px;background:#fff;border-radius:18px;border:1px solid #f1e4d8}
+.pic{width:64px;height:64px;border-radius:14px;flex:none}
+.name{font-weight:700}
+.meta{color:#78716c;font-size:13px}
+.price{font-weight:800;margin-top:2px}
+.add{margin-left:auto;width:36px;height:36px;border-radius:12px;background:#ea580c;color:#fff;display:grid;place-items:center;font-size:22px;font-weight:700}
+.h{font-weight:800;font-size:22px;letter-spacing:-.02em;padding:6px 20px 12px}
+.qty{margin-left:auto;display:flex;align-items:center;gap:10px;font-weight:700}
+.qty span{width:28px;height:28px;border-radius:9px;border:1px solid #f1e4d8;display:grid;place-items:center;background:#fff}
+.slots{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:0 20px 14px}
+.slot{padding:10px 0;text-align:center;border-radius:12px;border:1px solid #f1e4d8;background:#fff;font-weight:700}
+.slot.on{border:2px solid #ea580c;color:#ea580c}
+.label{padding:6px 20px 8px;font-weight:700;font-size:13px;color:#78716c;text-transform:uppercase;letter-spacing:.04em}
+.foot{position:absolute;left:0;right:0;bottom:0;padding:16px 20px 34px;background:#fff;border-top:1px solid #f1e4d8}
+.total{display:flex;justify-content:space-between;font-weight:800;font-size:18px;margin-bottom:12px}
+.cta{height:52px;border-radius:16px;background:#ea580c;color:#fff;display:grid;place-items:center;font-weight:800;font-size:16px}
+.ready{text-align:center;padding:30px 20px 10px}
+.num{font-size:84px;font-weight:900;letter-spacing:-.04em;color:#ea580c;line-height:1}
+.steps{margin:22px 20px;background:#fff;border:1px solid #f1e4d8;border-radius:18px;padding:6px 16px}
+.step{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid #f5ede4}
+.step:last-child{border:0}
+.dot{width:24px;height:24px;border-radius:50%;background:#16a34a;color:#fff;display:grid;place-items:center;font-size:13px;font-weight:800}
+.dot.wait{background:#e7e5e4}
+.screen{display:none;position:relative;height:844px}
+:target{display:block}
+</style></head><body>
+<section class="screen" id="menu">
+  <div class="bar"><span>12:04</span><span>5G ▮▮▮</span></div>
+  <div class="top"><div class="brand">KainNa</div><div class="sub">CICS Canteen · open until 7 PM</div></div>
+  <div class="search">Search meals and drinks</div>
+  <div class="chips"><span class="chip on">Rice meals</span><span class="chip">Snacks</span><span class="chip">Drinks</span></div>
+  <div class="item"><div class="pic" style="background:linear-gradient(135deg,#fbbf24,#ea580c)"></div><div><div class="name">Chicken adobo + rice</div><div class="meta">Ready in ~8 min</div><div class="price">₱75</div></div><div class="add">+</div></div>
+  <div class="item"><div class="pic" style="background:linear-gradient(135deg,#fde68a,#d97706)"></div><div><div class="name">Pork sisig + rice</div><div class="meta">Ready in ~10 min</div><div class="price">₱85</div></div><div class="add">+</div></div>
+  <div class="item"><div class="pic" style="background:linear-gradient(135deg,#bbf7d0,#16a34a)"></div><div><div class="name">Pinakbet + rice</div><div class="meta">Ready in ~6 min</div><div class="price">₱60</div></div><div class="add">+</div></div>
+  <div class="item"><div class="pic" style="background:linear-gradient(135deg,#fecaca,#dc2626)"></div><div><div class="name">Beef tapa + egg</div><div class="meta">Ready in ~9 min</div><div class="price">₱90</div></div><div class="add">+</div></div>
+  <div class="foot"><div class="total"><span>2 items</span><span>₱160</span></div><div class="cta">View cart</div></div>
+</section>
+<section class="screen" id="cart">
+  <div class="bar"><span>12:05</span><span>5G ▮▮▮</span></div>
+  <div class="h">Your order</div>
+  <div class="item"><div class="pic" style="background:linear-gradient(135deg,#fbbf24,#ea580c)"></div><div><div class="name">Chicken adobo + rice</div><div class="price">₱75</div></div><div class="qty"><span>−</span>1<span>+</span></div></div>
+  <div class="item"><div class="pic" style="background:linear-gradient(135deg,#fde68a,#d97706)"></div><div><div class="name">Pork sisig + rice</div><div class="price">₱85</div></div><div class="qty"><span>−</span>1<span>+</span></div></div>
+  <div class="label">Pick-up time</div>
+  <div class="slots"><div class="slot">12:10</div><div class="slot on">12:20</div><div class="slot">12:30</div></div>
+  <div class="label">Pay with</div>
+  <div class="slots" style="grid-template-columns:1fr 1fr"><div class="slot on">GCash</div><div class="slot">Cash at counter</div></div>
+  <div class="foot"><div class="total"><span>Total</span><span>₱160</span></div><div class="cta">Place order</div></div>
+</section>
+<section class="screen" id="ready">
+  <div class="bar"><span>12:19</span><span>5G ▮▮▮</span></div>
+  <div class="ready"><div class="sub">Your order number</div><div class="num">A27</div><div style="font-weight:800;font-size:20px;margin-top:10px">Ready for pick-up</div><div class="sub">Show this at the CICS Canteen counter</div></div>
+  <div class="steps">
+    <div class="step"><span class="dot">✓</span><div><b>Received</b><div class="meta">12:05</div></div></div>
+    <div class="step"><span class="dot">✓</span><div><b>Cooking</b><div class="meta">12:09</div></div></div>
+    <div class="step"><span class="dot">✓</span><div><b>Ready</b><div class="meta">12:19</div></div></div>
+  </div>
+  <div class="foot"><div class="cta" style="background:#1c1917">I picked it up</div></div>
+</section>
+</body></html>

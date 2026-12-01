@@ -8,7 +8,7 @@ const VIOLET = '#6D28D9'
 const INK = '#0F0D14'
 const TOKEN = '#FFE45C'
 
-function wrap(ctx, text, maxWidth, maxLines) {
+export function wrap(ctx, text, maxWidth, maxLines) {
   const words = text.split(/\s+/)
   const lines = []
   let line = ''
@@ -30,7 +30,7 @@ function wrap(ctx, text, maxWidth, maxLines) {
   return lines
 }
 
-function roundRect(ctx, x, y, w, h, r) {
+export function roundRect(ctx, x, y, w, h, r) {
   ctx.beginPath()
   ctx.moveTo(x + r, y)
   ctx.arcTo(x + w, y, x + w, y + h, r)
@@ -42,78 +42,120 @@ function roundRect(ctx, x, y, w, h, r) {
 
 export async function drawSharePoster({ link, title, reward }) {
   try {
-    await Promise.all([document.fonts.load('800 64px Figtree'), document.fonts.load('600 32px Figtree')])
+    await Promise.all(['800 58px Figtree', '700 30px Figtree', '600 26px Figtree', '600 30px Figtree'].map((f) => document.fonts.load(f)))
   } catch { /* system font fallback */ }
   const c = document.createElement('canvas')
   c.width = W
   c.height = H
   const ctx = c.getContext('2d')
   const font = (weight, size) => `${weight} ${size}px Figtree, system-ui, sans-serif`
+  const CX = W / 2
+  const SOFT = 'rgba(255,255,255,0.74)'
 
   // Ground: violet with a soft lighter band behind the QR
   ctx.fillStyle = VIOLET
   ctx.fillRect(0, 0, W, H)
-  const glow = ctx.createRadialGradient(W / 2, 640, 80, W / 2, 640, 620)
+  const glow = ctx.createRadialGradient(CX, 640, 80, CX, 640, 620)
   glow.addColorStop(0, 'rgba(255,255,255,0.14)')
   glow.addColorStop(1, 'rgba(255,255,255,0)')
   ctx.fillStyle = glow
   ctx.fillRect(0, 0, W, H)
 
-  // Wordmark
-  ctx.fillStyle = '#FFFFFF'
+  // One centered column. Scale: title 58/800 > CTA 30/700 + token pill > eyebrow and tagline 26/500-600 (soft) ; wordmark is the small brand mark.
+  ctx.textAlign = 'center'
   ctx.textBaseline = 'alphabetic'
-  ctx.font = font(800, 64)
-  ctx.fillText('respondee', 80, 150)
 
-  // Study title (up to 3 lines)
-  ctx.font = font(800, 46)
-  const lines = wrap(ctx, title, W - 160, 3)
-  lines.forEach((l, i) => ctx.fillText(l, 80, 250 + i * 58))
+  // Brand mark, small, top
+  ctx.fillStyle = '#FFFFFF'
+  ctx.font = font(800, 40)
+  ctx.fillText('respondee', CX, 112)
+
+  // Measure the middle stack so it sits centered between the brand and the footer
+  ctx.font = font(800, 58)
+  let lines = wrap(ctx, title, W - 180, 3)
+  // Balance the lines: narrow the box while the line count holds, so no word sits alone
+  const cut = (ls) => ls[ls.length - 1].endsWith('…')
+  if (!cut(lines)) {
+    for (let w = W - 200; lines.length > 1 && w > 300; w -= 20) {
+      const tryLines = wrap(ctx, title, w, 3)
+      if (tryLines.length !== lines.length || cut(tryLines)) break
+      lines = tryLines
+    }
+  }
+  const LINE = 66, TILE = 480, PILL = 58
+  const stack = 30 + 26 + lines.length * LINE + 40 + TILE + 46 + PILL
+  const top = 160 + Math.max(0, (1060 - 160 - stack) / 2)
+
+  // Eyebrow: quiet context
+  ctx.fillStyle = SOFT
+  ctx.font = font(600, 26)
+  ctx.fillText("You're invited to answer", CX, top + 26)
+
+  // Study title: the hero
+  ctx.fillStyle = '#FFFFFF'
+  ctx.font = font(800, 58)
+  const t0 = top + 30 + 26 + 46
+  lines.forEach((l, i) => ctx.fillText(l, CX, t0 + i * LINE))
 
   // QR tile
-  const tile = 520
-  const tx = (W - tile) / 2
-  const ty = 250 + lines.length * 58 + 40
+  const tx = (W - TILE) / 2
+  const ty = t0 + (lines.length - 1) * LINE + 20 + 40
   ctx.save()
   ctx.shadowColor = 'rgba(15,13,20,0.28)'
   ctx.shadowBlur = 40
   ctx.shadowOffsetY = 16
   ctx.fillStyle = '#FFFFFF'
-  roundRect(ctx, tx, ty, tile, tile, 44)
+  roundRect(ctx, tx, ty, TILE, TILE, 40)
   ctx.fill()
   ctx.restore()
 
   const qr = document.createElement('canvas')
-  await QRCode.toCanvas(qr, link, { errorCorrectionLevel: 'H', margin: 0, width: tile - 88, color: { dark: INK, light: '#FFFFFF' } })
-  ctx.drawImage(qr, tx + 44, ty + 44)
+  await QRCode.toCanvas(qr, link, { errorCorrectionLevel: 'H', margin: 0, width: TILE - 80, color: { dark: INK, light: '#FFFFFF' } })
+  ctx.drawImage(qr, tx + 40, ty + 40)
 
   // Respondee mark in the middle of the QR (H correction keeps it scannable)
-  const m = 104
-  const mx = W / 2 - m / 2
-  const my = ty + tile / 2 - m / 2
+  const m = 96
+  const mx = CX - m / 2
+  const my = ty + TILE / 2 - m / 2
   ctx.fillStyle = '#FFFFFF'
-  roundRect(ctx, mx - 10, my - 10, m + 20, m + 20, 30)
+  roundRect(ctx, mx - 10, my - 10, m + 20, m + 20, 28)
   ctx.fill()
   ctx.fillStyle = VIOLET
-  roundRect(ctx, mx, my, m, m, 26)
+  roundRect(ctx, mx, my, m, m, 24)
   ctx.fill()
   ctx.fillStyle = '#FFFFFF'
-  ctx.font = font(800, 76)
-  ctx.textAlign = 'center'
-  ctx.fillText('r', W / 2, my + m / 2 + 26)
+  ctx.font = font(800, 70)
+  ctx.fillText('r', CX, my + m / 2 + 24)
 
-  // Tagline and call to action
-  const ay = ty + tile + 92
-  ctx.font = font(800, 54)
-  ctx.fillText('Be Part of the Answer.', W / 2, ay)
+  // Call to action: "Scan to answer" + token pill, centered as one pair
+  const ry = ty + TILE + 46
+  ctx.font = font(700, 30)
+  const scan = 'Scan to answer'
+  const sw = ctx.measureText(scan).width
+  let pw = 0
+  const tokens = reward ? `+${reward} tokens` : ''
+  if (tokens) { ctx.font = font(800, 28); pw = ctx.measureText(tokens).width + 44 }
+  const gap = tokens ? 18 : 0
+  const x0 = CX - (sw + gap + pw) / 2
+  ctx.textAlign = 'start'
+  ctx.fillStyle = '#FFFFFF'
+  ctx.font = font(700, 30)
+  ctx.fillText(scan, x0, ry + PILL / 2 + 11)
+  if (tokens) {
+    const px = x0 + sw + gap
+    ctx.fillStyle = TOKEN
+    roundRect(ctx, px, ry, pw, PILL, PILL / 2)
+    ctx.fill()
+    ctx.fillStyle = '#3D3200'
+    ctx.font = font(800, 28)
+    ctx.fillText(tokens, px + 22, ry + PILL / 2 + 10)
+  }
+
+  // Tagline: quiet sign-off at the foot
+  ctx.textAlign = 'center'
+  ctx.fillStyle = SOFT
   ctx.font = font(600, 30)
-  const cta = reward ? `Scan to answer · earn +${reward} tokens` : 'Scan to answer'
-  const cw = ctx.measureText(cta).width + 56
-  ctx.fillStyle = TOKEN
-  roundRect(ctx, W / 2 - cw / 2, ay + 34, cw, 60, 30)
-  ctx.fill()
-  ctx.fillStyle = '#3D3200'
-  ctx.fillText(cta, W / 2, ay + 74)
+  ctx.fillText('Be Part of the Answer.', CX, H - 72)
   ctx.textAlign = 'start'
 
   return c.toDataURL('image/png')

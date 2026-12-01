@@ -5,7 +5,7 @@ import { optionLabel } from '../data/questionTypes'
 import SimpleMarkdown from '../components/SimpleMarkdown'
 
 // Print layouts for "Save as PDF": a summary report, and one answer sheet per respondent
-// (like Google Forms' individual responses). Respondents are numbered, never named.
+// (like Google Forms' individual responses). Respondents are anonymous unless they chose to share their name.
 
 const STATUS = { valid: 'Counted', approved: 'Approved', flagged: 'Needs review', rejected: 'Rejected' }
 
@@ -133,7 +133,7 @@ function Sheets({ d, now }) {
       <div className="pr-brand"><span>respondee</span><span>Individual responses</span></div>
       <h1 className="pr-sheet-title">{d.study.title}</h1>
       <div className="pr-sheet-head">
-        <b>Respondent {r.n} of {d.responses.length}</b>
+        <b>Respondent {r.n} of {d.responses.length}</b> · {r.name || 'Anonymous'}
         <span>{fmtDate(r.submitted_at)}</span>
         <span>Took {fmtDuration(r.duration_seconds)}</span>
         <span className={`pr-status ${r.status}`}>{STATUS[r.status]}</span>

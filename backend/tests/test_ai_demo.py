@@ -23,7 +23,7 @@ def test_import_returns_demo(client, monkeypatch):
     assert len(r.json()["questions"]) >= 1
 
 
-def test_insights_demo_costs_nothing(client, monkeypatch):
+def test_insights_demo_charges_tokens(client, monkeypatch):
     monkeypatch.delenv("RESPONDEE_LIVE_AI", raising=False)
     monkeypatch.setattr(ai, "summarize", boom)
     owner = signup(client, name="Ana")
@@ -31,7 +31,7 @@ def test_insights_demo_costs_nothing(client, monkeypatch):
     before = client.app.state.store.users[owner["id"]].balance
     r = client.post(f"/api/studies/{study.id}/insights", headers=h(owner))
     assert r.status_code == 200 and r.json()["demo"] is True
-    assert client.app.state.store.users[owner["id"]].balance == before
+    assert client.app.state.store.users[owner["id"]].balance == before - 3  # designated AI feature costs tokens
     assert study.insight
 
 

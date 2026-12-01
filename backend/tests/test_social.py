@@ -24,7 +24,7 @@ def test_comment_roundtrip(client):
     r = client.post(f"/api/studies/{s.id}/comments", json={"text": "  Done! Good luck  "}, headers=h(me))
     assert r.status_code == 200 and r.json()["text"] == "Done! Good luck"
     got = client.get(f"/api/studies/{s.id}/comments", headers=h(me)).json()
-    assert got[0]["author"] == {"name": "Me", "program": "BS Information Technology"}
+    assert got[0]["author"] == {"name": "Me", "program": "BS Information Technology", "photo": None}
     assert client.get(f"/api/studies/{s.id}", headers=h(me)).json()["post"]["comment_count"] == 1
 
 

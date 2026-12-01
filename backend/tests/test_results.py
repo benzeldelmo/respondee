@@ -1,7 +1,7 @@
 from app import ai
 from app.analysis import compute_stats
 from app.store import Question, Response, Study
-from conftest import h, make_study, signup
+from conftest import agree, h, make_study, signup
 
 
 def R(i, answers, status="valid"):
@@ -104,6 +104,7 @@ def test_close_refunds_held(client):
     res, me, s = setup(client)
     other = signup(client, "Other")
     client.app.state.store.starts[(s.id, other["id"])] = 0  # long ago: valid
+    agree(client, s.id, other)
     client.post(f"/api/studies/{s.id}/responses", json={"answers": {"q1": "No", "q2": 1, "q3": 5}}, headers=h(other))
     assert s.held == 8
     r = client.post(f"/api/studies/{s.id}/close", headers=h(res))

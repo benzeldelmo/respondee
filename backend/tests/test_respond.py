@@ -2,7 +2,7 @@ import time
 
 from app.quality import estimated_seconds, quality_flags
 from app.store import Question, Response
-from conftest import ANY, h, make_study, signup
+from conftest import ANY, agree, h, make_study, signup
 
 QS = [Question(f"l{i}", "likert", f"L{i}") for i in range(4)] + [Question("t", "text", "T")]
 GOOD = {"q1": "Yes", "q2": 4, "q3": 2}
@@ -24,13 +24,14 @@ def test_single_likert_never_straightlining():
 
 def submit(client, user, study, answers=GOOD, ago=60):
     client.app.state.store.starts[(study.id, user["id"])] = time.time() - ago
+    agree(client, study.id, user)
     return client.post(f"/api/studies/{study.id}/responses", json={"answers": answers}, headers=h(user))
 
 
 def test_start_records_time(client):
     res, me = signup(client, "Res"), signup(client, "Me")
     s = make_study(client, res["id"])
-    assert client.post(f"/api/studies/{s.id}/start", headers=h(me)).json() == {"ok": True}
+    assert client.post(f"/api/studies/{s.id}/start", json={"consent": True}, headers=h(me)).json()["ok"] is True
     assert (s.id, me["id"]) in client.app.state.store.starts
 
 
@@ -47,7 +48,8 @@ def test_valid_response_paid(client):
 def test_flagged_response_held(client):
     res, me = signup(client, "Res"), signup(client, "Me")
     s = make_study(client, res["id"])
-    client.post(f"/api/studies/{s.id}/start", headers=h(me))
+    client.post(f"/api/studies/{s.id}/start", json={"consent": True}, headers=h(me))
+    agree(client, s.id, me)
     r = client.post(f"/api/studies/{s.id}/responses", json={"answers": GOOD}, headers=h(me))
     assert r.json()["status"] == "flagged"
     assert r.json()["flags"][0].startswith("Too fast")
@@ -58,6 +60,7 @@ def test_flagged_response_held(client):
 def test_no_start_counts_as_zero_duration(client):
     res, me = signup(client, "Res"), signup(client, "Me")
     s = make_study(client, res["id"])
+    agree(client, s.id, me)
     r = client.post(f"/api/studies/{s.id}/responses", json={"answers": GOOD}, headers=h(me))
     assert r.json()["status"] == "flagged"
 

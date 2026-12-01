@@ -96,3 +96,30 @@ def test_non_owner_cannot_add(client):
     study = make_study(client, owner["id"])
     r = client.post(f"/api/studies/{study.id}/stimuli", json=photo_item(), headers=h(other))
     assert r.status_code == 403
+
+
+# ---- attachments only for people taking part ----
+def _study_with_photo(client, owner):
+    return make_study(client, owner["id"], stimuli=[{"id": "st1", "kind": "photo", "name": "a.png", "data_url": PNG}])
+
+
+def test_attachments_hidden_before_consent(client):
+    owner, me = signup(client, name="Ana"), signup(client, name="Bo")
+    s = _study_with_photo(client, owner)
+    d = client.get(f"/api/studies/{s.id}", headers=h(me)).json()
+    assert "stimuli" not in d
+    assert d["stimulus_count"] == 1
+
+
+def test_owner_sees_attachments(client):
+    owner = signup(client, name="Ana")
+    s = _study_with_photo(client, owner)
+    assert client.get(f"/api/studies/{s.id}", headers=h(owner)).json()["stimuli"][0]["name"] == "a.png"
+
+
+def test_start_returns_attachments(client):
+    owner, me = signup(client, name="Ana"), signup(client, name="Bo")
+    s = _study_with_photo(client, owner)
+    r = client.post(f"/api/studies/{s.id}/start", json={"consent": True}, headers=h(me))
+    assert r.json()["stimuli"][0]["name"] == "a.png"
+    assert client.get(f"/api/studies/{s.id}", headers=h(me)).json()["stimuli"][0]["name"] == "a.png"

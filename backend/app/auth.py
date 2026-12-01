@@ -30,3 +30,9 @@ def verify_google(credential: str) -> dict:
 
 def new_session_token() -> str:
     return secrets.token_urlsafe(24)
+
+
+def is_admin(user) -> bool:
+    """Admins are listed by email in RESPONDEE_ADMIN_EMAILS (comma-separated, case-insensitive)."""
+    allowed = {e.strip().lower() for e in os.environ.get("RESPONDEE_ADMIN_EMAILS", "").split(",") if e.strip()}
+    return bool(user) and user.email.lower() in allowed

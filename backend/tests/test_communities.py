@@ -24,8 +24,11 @@ def test_community_of(email, expected):
 
 
 def test_school_info():
-    assert school_info("batstate-u.edu.ph") == {"domain": "batstate-u.edu.ph", "name": "BatStateU", "public": True}
-    assert school_info("stanford.edu") == {"domain": "stanford.edu", "name": "stanford.edu", "public": None}
+    assert school_info("batstate-u.edu.ph") == {
+        "domain": "batstate-u.edu.ph", "name": "BatStateU", "short": "BatStateU",
+        "full_name": "Batangas State University – The National Engineering University",
+        "logo": "/logos/batstateu.png", "public": True}
+    assert school_info("stanford.edu")["name"] == "stanford.edu" and school_info("stanford.edu")["public"] is None
 
 
 def test_signup_rejects_non_edu(client):
@@ -33,16 +36,14 @@ def test_signup_rejects_non_edu(client):
     assert r.status_code == 400 and ".edu or .edu.ph" in r.json()["detail"]
 
 
-def test_signup_school_not_open(client, monkeypatch):
-    r = client.post("/api/signup", json={"email": "ana@up.edu.ph", "name": "Ana"})
-    assert r.status_code == 400 and "open to BatStateU students for now" in r.json()["detail"]
-    monkeypatch.setenv("RESPONDEE_OPEN_SCHOOLS", "batstate-u.edu.ph,up.edu.ph")
+def test_only_recognized_universities_sign_up(client):
     r = client.post("/api/signup", json={"email": "ana@up.edu.ph", "name": "Ana"})
     assert r.status_code == 200 and r.json()["community"] == "up.edu.ph"
+    r = client.post("/api/signup", json={"email": "bo@stanford.edu", "name": "Bo"})
+    assert r.status_code == 403
 
 
-def test_isolation(client, monkeypatch):
-    monkeypatch.setenv("RESPONDEE_OPEN_SCHOOLS", "batstate-u.edu.ph,up.edu.ph")
+def test_isolation(client):
     res = client.post("/api/signup", json={"email": "res@g.batstate-u.edu.ph", "name": "Res"}).json()
     client.put("/api/me/profile", json=DEFAULT_PROFILE, headers=h(res))
     up = client.post("/api/signup", json={"email": "bea@up.edu.ph", "name": "Bea"}).json()

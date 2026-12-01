@@ -23,6 +23,9 @@ export default function Feed({ explore = false }) {
     return list
   }, [items, tab, cat])
 
+  // Only categories that have studies right now, so the filter row stays short
+  const counts = (items || []).reduce((m, x) => ({ ...m, [x.category]: (m[x.category] || 0) + 1 }), {})
+
   return (
     <>
       <div className="col-head">
@@ -30,9 +33,9 @@ export default function Feed({ explore = false }) {
           <div className="col-title" style={{ flexDirection: 'column', alignItems: 'stretch' }}>
             <h1>Explore</h1>
             <div className="chips chips-scroll" role="group" aria-label="Filter by category">
-              <button className="toggle-chip" aria-pressed={!cat} onClick={() => setCat('')}>All</button>
-              {CATEGORIES.map((c) => (
-                <button key={c} className="toggle-chip" aria-pressed={cat === c} onClick={() => setCat(c)}>{c}</button>
+              <button className="toggle-chip" aria-pressed={!cat} onClick={() => setCat('')}>All <span className="num chip-count">{items?.length ?? ''}</span></button>
+              {CATEGORIES.filter((c) => counts[c]).map((c) => (
+                <button key={c} className="toggle-chip" aria-pressed={cat === c} onClick={() => setCat(c)}>{c} <span className="num chip-count">{counts[c]}</span></button>
               ))}
             </div>
           </div>
@@ -50,7 +53,7 @@ export default function Feed({ explore = false }) {
       {items && shown.length === 0 && (
         <div className="empty">
           <h2 style={{ color: 'var(--ink)' }}>Nothing here yet</h2>
-          <p>{cat ? 'No open studies in this category match your profile.' : 'No studies match your profile yet. Check back soon.'}</p>
+          <p>{cat ? 'No open questionnaires in this category match your profile.' : 'No questionnaires match your profile yet. Check back soon.'}</p>
         </div>
       )}
       {shown.map((s) => (

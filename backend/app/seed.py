@@ -1,15 +1,25 @@
 """Demo seed data. Every seeded response is marked sample=True and shown as "Sample data" in the UI."""
+import base64
 import random
 import time
+from pathlib import Path
+from datetime import date, timedelta
 
 from . import tokens
 from .communities import community_of
-from .store import Comment, Question, Response, Store, Study, User
+from .profile import program_field_for
+from .universities import STATIC
+
+
+def _colleges(campus: str) -> list[dict]:
+    cat = STATIC["batstate-u.edu.ph"]["catalog"]
+    return next((c["colleges"] for c in cat if c["name"] == campus), [])
+from .store import Comment, ContactMessage, Question, Report, Response, Store, Study, UniversityRequest, User
 
 ANY = {"courses": [], "year_levels": [], "age_min": None, "age_max": None, "sex": [],
        "programs": [], "levels": [], "traits_any": [], "employed": None, "languages_any": [],
        "public_only": None, "sensitive": {}}
-COURSES = ["BS Information Technology", "BS Computer Science", "BS Nursing", "BS Education", "BS Business Administration"]
+COURSES = ["BS Information Technology", "BS Computer Science", "BS Nursing", "Bachelor of Secondary Education", "BS Business Administration"]
 FIRST = ["Aira", "Bea", "Carlo", "Dani", "Enzo", "Faye", "Gab", "Hans", "Ina", "Jem", "Kyla", "Luis", "Mae",
          "Nico", "Oli", "Pia", "Quin", "Rafa", "Sam", "Tin", "Uly", "Vince", "Wen", "Xian", "Yna", "Zed",
          "Alex", "Bryan", "Cess", "Dom"]
@@ -22,10 +32,13 @@ COMMENTS = [
 ]
 
 
-PROGRAM_FIELD = {
-    "BS Information Technology": "Information Technology", "BS Computer Science": "Computer Science",
-    "BS Nursing": "Health Sciences", "BS Education": "Education",
-    "BS Business Administration": "Business and Management",
+# Where each seeded program sits in the BatStateU catalog (campus, college)
+PLACEMENT = {
+    "BS Information Technology": ("Alangilan", "College of Informatics and Computing Sciences"),
+    "BS Computer Science": ("Alangilan", "College of Informatics and Computing Sciences"),
+    "BS Nursing": ("Pablo Borbon", "College of Nursing and Allied Health"),
+    "Bachelor of Secondary Education": ("Pablo Borbon", "College of Teacher Education"),
+    "BS Business Administration": ("Pablo Borbon", "College of Accountancy, Business, Economics and International Hospitality Management"),
 }
 PLACES = [("Batangas City", "Batangas"), ("Lipa City", "Batangas"), ("Tanauan City", "Batangas"),
           ("Santo Tomas City", "Batangas"), ("Calaca City", "Batangas")]
@@ -36,9 +49,13 @@ CROWD_TRAITS = [["Full-time student"], ["Working student"], ["Full-time student"
 def _person(store: Store, uid: str, name: str, course: str, year: int, age: int, sex: str, interests,
             traits=None, i: int = 0):
     city, province = PLACES[i % len(PLACES)]
+    campus, college = PLACEMENT.get(course, ("Pablo Borbon", "College of Arts and Sciences"))
+    today = date.today().replace(day=min(date.today().day, 28))
+    birth = today.replace(year=today.year - age) - timedelta(days=30 + (i * 37) % 300)  # exactly `age` years old
     u = User(id=uid, email=f"{uid}@g.batstate-u.edu.ph", name=name, profile={
-        "age": age, "sex": sex, "city": city, "province": province, "region": "CALABARZON",
-        "program": course, "program_field": PROGRAM_FIELD.get(course, "Others"), "year_level": year,
+        "age": age, "birth_date": birth.isoformat(), "sex": sex, "city": city, "province": province, "region": "CALABARZON",
+        "campus": campus, "college": college, "program_other": course not in sum((c["programs"] for c in _colleges(campus)), []),
+        "program": course, "program_field": program_field_for(course), "year_level": year,
         "traits": traits or ["Full-time student"], "interests": interests, "languages": ["Filipino", "English"],
         "answered_before": True, "conducted_before": False, "more_done": True,
         "employment": None, "enrollment": None, "household": None,
@@ -48,9 +65,47 @@ def _person(store: Store, uid: str, name: str, course: str, year: int, age: int,
     return u
 
 
+ASSETS = Path(__file__).resolve().parent.parent / "seed_assets"  # sources and how they were made: seed_assets/src
+
+
+def _stimulus(store: Store, kind: str, filename: str, mime: str, name: str) -> dict:
+    data = base64.b64encode((ASSETS / filename).read_bytes()).decode()
+    return {"id": store.new_id("st"), "kind": kind, "name": name, "data_url": f"data:{mime};base64,{data}"}
+
+
+def _sample_insight(store: Store, study: Study) -> str:
+    """A sample AI summary written from the seeded answers themselves, so it matches the charts beside it."""
+    answers = [r.answers for r in store.responses.values() if r.study_id == study.id and r.status == "valid"]
+    n = len(answers)
+
+    def top(qid):
+        counts = {}
+        for a in answers:
+            counts[a[qid]] = counts.get(a[qid], 0) + 1
+        best = max(counts, key=counts.get)
+        return best, round(counts[best] * 100 / n)
+
+    def mean(qid):
+        return round(sum(a[qid] for a in answers) / n, 2)
+
+    hours, hours_pct = top("q1")
+    platform, platform_pct = top("q2")
+    check, distract, helps = mean("q3"), mean("q4"), mean("q5")
+    return (
+        f"Sample AI summary of {n} counted responses (2 flagged answers are left out until you review them).\n\n"
+        f"**Time online.** The most common answer was {hours} hours a day ({hours_pct}%). "
+        f"{platform} is the platform most used while studying ({platform_pct}%).\n\n"
+        f"**Focus.** Respondents rate \"I check social media while studying\" at {check} out of 5 and "
+        f"\"Social media distracts me\" at {distract}. They also rate using it to help them study at {helps}, "
+        "so it is both a distraction and a study tool for this group.\n\n"
+        "**What to keep in mind.** This is a small sample of 3rd-year IT students from one university, "
+        "so treat these as early patterns, not conclusions."
+    )
+
+
 def _study(store: Store, owner: User, now: float, hours_ago: float, **kw) -> Study:
     budget = kw.pop("budget")
-    tokens.debit(store, owner.id, budget, "hold", f"Held for study: {kw['title']}")
+    tokens.debit(store, owner.id, budget, "hold", f"Set aside for: {kw['title']}")
     s = Study(id=store.new_id("s"), owner_id=owner.id, budget=budget, held=budget,
               reward=budget // kw["required_respondents"], created_at=now - hours_ago * 3600,
               community=owner.community, **kw)
@@ -89,17 +144,17 @@ def _respond(store, rng, study, user, status="valid", answers=None, duration=Non
 def seed(store: Store) -> None:
     rng = random.Random(42)
     now = time.time()
-    demo = _person(store, "demo-researcher", "Mika Reyes", "BS Information Technology", 4, 21, "F",
+    demo = _person(store, "demo-researcher", "Maiki Kin Tos", "BS Information Technology", 4, 21, "F",
                    ["Information Technology", "Education"])
     demo.email = "researcher@g.batstate-u.edu.ph"
-    tokens.credit(store, demo.id, 100, "welcome", "Demo account")
+    tokens.credit(store, demo.id, 140, "welcome", "Demo account")
 
     crowd = [_person(store, f"student{i}", f"{FIRST[i]} {LAST[i % len(LAST)]}", "BS Information Technology",
                      3, rng.randint(19, 22), rng.choice("MF"), ["Information Technology"],
                      traits=CROWD_TRAITS[i % len(CROWD_TRAITS)], i=i) for i in range(30)]
     owners = [
         _person(store, "owner-jonas", "Jonas Dela Cruz", "BS Nursing", 3, 21, "M", ["Health Sciences"]),
-        _person(store, "owner-ana", "Ana Villanueva", "BS Education", 4, 22, "F", ["Education"]),
+        _person(store, "owner-ana", "Ana Villanueva", "Bachelor of Secondary Education", 4, 22, "F", ["Education"]),
         _person(store, "owner-carlo", "Carlo Mendoza", "BS Business Administration", 4, 22, "M", ["Business and Management"]),
         _person(store, "owner-paolo", "Paolo Santos", "BS Computer Science", 4, 21, "M", ["Information Technology"]),
     ]
@@ -131,6 +186,17 @@ def seed(store: Store) -> None:
     same = {**fast, "q3": 3, "q4": 3, "q5": 3}
     _respond(store, rng, main, crowd[24], "flagged", same, 140.0,
              ["Straight-lining: all Likert answers identical"])
+    main.insight = _sample_insight(store, main)
+    second = _study(store, demo, now, 6,
+        title="Online versus face-to-face classes", category="Information Technology",
+        abstract="Which class format 3rd-year IT students prefer, and why.",
+        caption="Quick one: online or face-to-face? 2 minutes.", deadline="2026-11-28",
+        required_respondents=20, budget=40, eligibility_text="Any student", criteria=dict(ANY),
+        questions=[Question("q1", "mc", "Which class format do you prefer?", ["Face-to-face", "Online", "A mix of both"]),
+                   Question("q2", "likert", "I focus better in face-to-face classes."),
+                   Question("q3", "likert", "Online classes save me time and money.")])
+    for u in crowd[:9]:
+        _respond(store, rng, second, u)
 
     others = [
         (owners[2], 3, dict(title="Working students and academic load", category="Business and Management",
@@ -172,7 +238,32 @@ def seed(store: Store) -> None:
                        Question("q3", "likert", "I could finish my labs without AI tools."),
                        Question("q4", "text", "What do you use AI tools for the most?")])),
     ]
-    studies = [main]
+    # Studies with stimuli: respondents rate a prototype they can see (photos) or turn around (3D model)
+    others += [
+        (owners[3], 3, dict(title="Rate our canteen pre-order app prototype", category="Information Technology",
+            abstract="KainNa lets students order canteen meals ahead and pick them up at a set time. "
+                     "We want first impressions of three prototype screens before we build it.",
+            caption="Three screens from our capstone app. Would you use this instead of lining up?", deadline="2026-12-04",
+            required_respondents=20, budget=60,
+            stimuli=[_stimulus(store, "photo", "canteen-menu.png", "image/png", "Menu screen.png"),
+                     _stimulus(store, "photo", "canteen-cart.png", "image/png", "Cart and pick-up time.png"),
+                     _stimulus(store, "photo", "canteen-ready.png", "image/png", "Order ready screen.png")],
+            questions=[Question("q1", "likert", "The menu screen is easy to understand."),
+                       Question("q2", "likert", "Choosing a pick-up time is clear."),
+                       Question("q3", "mc", "Would you use this instead of lining up?", ["Yes", "Maybe", "No"]),
+                       Question("q4", "text", "What would you change first?")])),
+        (owners[2], 5, dict(title="Smart plant watering kit: rate the prototype design", category="Engineering",
+            abstract="An Arduino Uno reads a soil moisture sensor and runs a small pump when the soil is dry. "
+                     "Turn the 3D model around and tell us how it looks before we build the enclosure.",
+            caption="Engineering students, help us out! Spin the board around and rate the design.", deadline="2026-12-06",
+            required_respondents=15, budget=45,
+            stimuli=[_stimulus(store, "model", "arduino-uno.glb", "model/gltf-binary", "arduino-uno.glb")],
+            questions=[Question("q1", "likert", "The board layout looks easy to wire up."),
+                       Question("q2", "likert", "I would trust this kit to water my plants."),
+                       Question("q3", "mc", "Where would you use it?", ["Dorm room", "Home garden", "Campus greenhouse", "I wouldn't"]),
+                       Question("q4", "text", "What should the enclosure protect most?")])),
+    ]
+    studies = [main, second]
     for owner, hours, kw in others:
         extra = kw.pop("criteria_extra", {})
         s = _study(store, owner, now, hours, eligibility_text="Any student" if not extra else "Working students",
@@ -187,3 +278,17 @@ def seed(store: Store) -> None:
             c = Comment(id=store.new_id("c"), study_id=s.id, user_id=rng.choice(crowd).id, text=text,
                         created_at=s.created_at + 600 * (i + 1))
             store.comments[c.id] = c
+
+    # Admin side: one account and a little work waiting for it
+    admin = User(id="admin", email="admin@g.batstate-u.edu.ph", name="Respondee Admin")
+    admin.community = community_of(admin.email)
+    store.users[admin.id] = admin
+    rid = store.new_id("ureq")
+    store.uni_requests[rid] = UniversityRequest(rid, "jamie@dlsu.edu.ph", "dlsu.edu.ph", "De La Salle University",
+                                                "Manila campus, psychology department", "pending", now - 5400)
+    rep = store.new_id("rep")
+    store.reports[rep] = Report(rep, crowd[0].id, "study", studies[-1].id, "misleading",
+                                "Says 5 minutes but it took me 20.", "open", now - 3600)
+    msg = store.new_id("m")
+    store.contacts[msg] = ContactMessage(msg, "Paolo Garcia", "paolo@g.batstate-u.edu.ph", "Research help",
+                                         "How do I get more respondents from other colleges?", now - 7200)

@@ -1,13 +1,12 @@
 """University communities: a user's school is the domain of their email."""
-import os
 import re
 
+from . import universities
+
 SUFFIXES = (".edu.ph", ".edu")
-KNOWN = {
-    "batstate-u.edu.ph": ("BatStateU", True),
-    "up.edu.ph": ("UP", True),
-}
 _LABEL = re.compile(r"^[a-z0-9-]+$")
+NOT_UNIVERSITY = "Use your university email (ending in .edu or .edu.ph)."
+NOT_RECOGNIZED = "Your university isn't on Respondee yet. Send a request and we'll let you know."
 
 
 def community_of(email: str) -> str | None:
@@ -28,20 +27,18 @@ def community_of(email: str) -> str | None:
 
 
 def school_info(community: str) -> dict:
-    name, public = KNOWN.get(community, (community, None))
-    return {"domain": community, "name": name, "public": public}
+    entry = universities.find(None, community)
+    if not entry:
+        return {"domain": community, "name": community, "short": community, "full_name": community, "logo": None, "public": None}
+    return {"domain": community, "name": entry["short"], "short": entry["short"], "full_name": entry["name"],
+            "logo": entry["logo"], "public": entry["public"]}
 
 
-def open_schools() -> set[str]:
-    raw = os.environ.get("RESPONDEE_OPEN_SCHOOLS", "batstate-u.edu.ph")
-    return {d.strip().lower() for d in raw.split(",") if d.strip()}
-
-
-def signup_error(email: str) -> str | None:
-    """Why this email can't join, or None."""
+def signup_error(email: str) -> tuple[int, str] | None:
+    """(status, message) when this email can't join, or None."""
     community = community_of(email)
     if not community:
-        return "Use your university email (ending in .edu or .edu.ph)."
-    if community not in open_schools():
-        return "Respondee is open to BatStateU students for now. More universities are coming soon."
+        return 400, NOT_UNIVERSITY
+    if not universities.find(None, community):
+        return 403, NOT_RECOGNIZED
     return None

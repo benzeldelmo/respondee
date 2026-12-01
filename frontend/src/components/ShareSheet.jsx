@@ -48,7 +48,7 @@ export default function ShareSheet({ study, onClose }) {
     <div className="sheet-backdrop" onClick={(e) => { e.stopPropagation(); if (e.target === e.currentTarget) onClose() }}>
       <div className="sheet" role="dialog" aria-modal="true" aria-labelledby="share-title" onClick={(e) => e.stopPropagation()}>
         <div className="sheet-head">
-          <h2 id="share-title">Share this study</h2>
+          <h2 id="share-title">Share this questionnaire</h2>
           <button ref={closeBtn} className="icon-btn" onClick={onClose} aria-label="Close"><X size={20} aria-hidden="true" /></button>
         </div>
         <div className="poster">

@@ -19,6 +19,7 @@ import AdminApp from './views/admin/AdminApp'
 import { applyPrefs } from './theme'
 import Results from './views/Results'
 import SignUp from './views/SignUp'
+import Spotlight from './components/Spotlight'
 import Login from './views/Login'
 import Forgot from './views/Forgot'
 import Reset from './views/Reset'
@@ -31,7 +32,10 @@ export default function App() {
   const [loading, setLoading] = useState(!!localStorage.getItem('userId'))
   const [toastMsg, setToastMsg] = useState('')
   const [party, setParty] = useState(null)
-  const closeParty = useCallback(() => setParty(null), [])
+  const [tourOpen, setTourOpen] = useState(false)
+  const closeParty = useCallback(() => {
+    setParty((p) => { if (p?.after) setTimeout(p.after, 0); return null })
+  }, [])
 
   const refreshMe = useCallback(async () => {
     if (!localStorage.getItem('userId')) return setMe(null)
@@ -78,11 +82,23 @@ export default function App() {
 
   // Settings > General > Celebrations: when off, a quiet toast replaces the full-screen moment
   const celebrate = useCallback((p) => {
-    if (me?.settings?.celebrations === false) toast(p.amount ? `${p.title} +${p.amount} tokens` : p.title)
-    else setParty(p)
+    if (me?.settings?.celebrations === false) {
+      toast(p.amount ? `${p.title} +${p.amount} tokens` : p.title)
+      p.after?.()
+    } else setParty(p)
   }, [me?.settings?.celebrations, toast])
 
-  const ctx = { me, setUser, refreshMe, toast, signOut, celebrate }
+  const startTour = useCallback(() => setTourOpen(true), [])
+
+  // Profile > Help > "Take the tour" links to #/?tour=1
+  useEffect(() => {
+    if (route.query?.tour === '1' && me?.profile) {
+      setTourOpen(true)
+      go('/')
+    }
+  }, [route.query?.tour, me?.profile])
+
+  const ctx = { me, setUser, refreshMe, toast, signOut, celebrate, startTour }
 
   let page
   if (loading) page = null
@@ -98,6 +114,7 @@ export default function App() {
   else if (route.name === 'admin') page = me.is_admin ? <AdminApp section={route.id} /> : <div className="center-page"><p>This page isn't available. <a href="#/">Go home</a></p></div>
   else if (me.is_admin && !me.profile) page = <AdminApp section="overview" />
   else if (!me.profile) page = <Onboarding />
+  else if (!me.profile.more_done) page = <Onboarding step={2} />
   else if (route.name === 'onboarding') page = <Onboarding step={2} />
   else if (route.name === 'print') page = <PrintReport id={route.id} mode={route.query?.mode} />
   else page = <Shell route={route}>{screen(route)}</Shell>
@@ -105,6 +122,7 @@ export default function App() {
   return (
     <AppCtx.Provider value={ctx}>
       {page}
+      {tourOpen && me && <Spotlight userId={me.id} onClose={() => setTourOpen(false)} />}
       {toastMsg && <div className="toast" role="status">{toastMsg}</div>}
       {party && <Celebrate {...party} onClose={closeParty} />}
     </AppCtx.Provider>

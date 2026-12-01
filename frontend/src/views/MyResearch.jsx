@@ -17,7 +17,7 @@ export default function MyResearch() {
     setClosing(true)
     try {
       const r = await api(`/studies/${s.id}/close`, { method: 'POST' })
-      toast(`Study closed. ${s.held - r.held} tokens returned.`)
+      toast(`Questionnaire closed. ${s.held - r.held} tokens returned.`)
       setConfirming(null)
       refreshMe()
       load()
@@ -35,9 +35,9 @@ export default function MyResearch() {
       {items === null && !error && <div className="skeleton" style={{ height: 220, margin: 16 }} />}
       {items?.length === 0 && (
         <div className="empty">
-          <h2 style={{ color: 'var(--ink)' }}>No studies yet</h2>
-          <p style={{ marginBottom: 16 }}>Publish a study and it shows up in the feed of every student who qualifies.</p>
-          <a className="btn btn-brand" href="#/create">New study</a>
+          <h2 style={{ color: 'var(--ink)' }}>No questionnaires yet</h2>
+          <p style={{ marginBottom: 16 }}>Publish a questionnaire and it shows up in the feed of every student who qualifies.</p>
+          <a className="btn btn-brand" href="#/create">New questionnaire</a>
         </div>
       )}
       {items?.map((s) => (
@@ -46,15 +46,15 @@ export default function MyResearch() {
             <StudyPost study={s} action={<a className="btn btn-dark btn-sm" href={`#/results/${s.id}`} onClick={(e) => e.stopPropagation()}>View results</a>} />
           </div>
           <div className="card-row mine-row">
-            {s.status === 'closed' ? <span className="chip chip-sample">Closed</span> : <span className="num">{s.held} tokens held</span>}
+            {s.status === 'closed' ? <span className="chip chip-sample">Closed</span> : <span className="num">{s.held} tokens left for rewards</span>}
             <span className="spacer" />
-            {s.status === 'open' && confirming !== s.id && <button className="btn btn-ghost btn-sm" onClick={() => setConfirming(s.id)}>Close study</button>}
+            {s.status === 'open' && confirming !== s.id && <button className="btn btn-ghost btn-sm" onClick={() => setConfirming(s.id)}>Close questionnaire</button>}
           </div>
           {confirming === s.id && (
             <div className="notice warn mine-row" style={{ marginBottom: 16, display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center' }}>
-              <span style={{ flex: '1 1 220px' }}>Close this study? No new responses, and unused tokens come back to you.</span>
+              <span style={{ flex: '1 1 220px' }}>Close this questionnaire? No new responses, and unused tokens come back to you.</span>
               <button className="btn btn-ghost btn-sm" onClick={() => setConfirming(null)}>Cancel</button>
-              <button className="btn btn-dark btn-sm" disabled={closing} aria-busy={closing} onClick={() => close(s)}>Close study</button>
+              <button className="btn btn-dark btn-sm" disabled={closing} aria-busy={closing} onClick={() => close(s)}>Close questionnaire</button>
             </div>
           )}
         </div>

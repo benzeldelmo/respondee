@@ -2,7 +2,7 @@ import json
 
 from app import ai
 from app.matching import match
-from conftest import ANY, DEFAULT_PROFILE, h, make_study, signup
+from conftest import ANY, DEFAULT_PROFILE, MORE, agree, h, make_study, signup
 
 
 def user_obj(client, u):
@@ -12,7 +12,7 @@ def user_obj(client, u):
 def test_match_eligible_maybe_no(client):
     crit = {**ANY, "traits_any": ["Working student"]}
     worker = signup(client, "W")
-    client.put("/api/me/profile/more", json={"traits": ["Working student"]}, headers=h(worker))
+    client.put("/api/me/profile/more", json={**MORE, "traits": ["Working student"]}, headers=h(worker))
     skipped = signup(client, "S")
     other = signup(client, "O", more=True)  # Full-time student only
     assert match(user_obj(client, worker), crit) == ("eligible", [])
@@ -23,7 +23,7 @@ def test_match_eligible_maybe_no(client):
 def test_employed_rules(client):
     crit = {**ANY, "employed": True}
     worker = signup(client, "W")
-    client.put("/api/me/profile/more", json={"traits": ["Working student"]}, headers=h(worker))
+    client.put("/api/me/profile/more", json={**MORE, "traits": ["Working student"]}, headers=h(worker))
     assert match(user_obj(client, worker), crit) == ("maybe", ["employment"])
     client.put("/api/me/profile/extra", json={"employment": {"type": "Part-time", "industry": "IT", "support": "Personal income"}}, headers=h(worker))
     assert match(user_obj(client, worker), crit) == ("eligible", [])
@@ -72,6 +72,7 @@ def test_respond_requires_eligible(client):
     s = make_study(client, res["id"], criteria={**ANY, "traits_any": ["Working student"]})
     me = signup(client, "Me")
     client.app.state.store.starts[(s.id, me["id"])] = 0
+    agree(client, s.id, me)
     r = client.post(f"/api/studies/{s.id}/responses", json={"answers": {"q1": "Yes", "q2": 4, "q3": 2}}, headers=h(me))
     assert r.status_code == 403
 
@@ -82,6 +83,7 @@ def test_private_never_leaks(client):
     me = signup(client, "Me")
     client.put("/api/me/private", json={"field": "civil_status", "value": "Married", "study_id": s.id, "consent": True}, headers=h(me))
     client.app.state.store.starts[(s.id, me["id"])] = 0
+    agree(client, s.id, me)
     client.post(f"/api/studies/{s.id}/responses", json={"answers": {"q1": "Yes", "q2": 4, "q3": 2}}, headers=h(me))
     seen = json.dumps([
         client.get(f"/api/studies/{s.id}/results", headers=h(res)).json(),
@@ -123,6 +125,7 @@ def test_results_hide_respondent_ids(client):
     s = make_study(client, res["id"])
     me = signup(client, "Me")
     client.app.state.store.starts[(s.id, me["id"])] = 0
+    agree(client, s.id, me)
     client.post(f"/api/studies/{s.id}/responses", json={"answers": {"q1": "Yes", "q2": 4, "q3": 2}}, headers=h(me))
     body = client.get(f"/api/studies/{s.id}/results", headers=h(res)).json()
     assert body["responses"] and "user_id" not in body["responses"][0]

@@ -60,6 +60,11 @@ def h(user):
     return {"X-User-Id": user["id"]}
 
 
+def agree(client, study_id, user):
+    """Record consent the way the start screen does, without starting the timer."""
+    client.app.state.store.consents[(study_id, user["id"])] = 0.0
+
+
 def signup(client, name="Ana", email=None, profile=True, profile_data=None, more=False):
     email = email or f"{name.lower()}@g.batstate-u.edu.ph"
     r = client.post("/api/signup", json={"email": email, "name": name})

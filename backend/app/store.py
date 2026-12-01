@@ -77,6 +77,8 @@ class Response:
     status: Literal["valid", "flagged", "approved", "rejected"]
     sample: bool = False
     submitted_at: float = field(default_factory=time.time)
+    consented_at: float | None = None  # when the respondent agreed to the consent summary (None on seeded samples)
+    respondent_name: str | None = None  # only when the respondent chose to show their name; anonymous otherwise
 
 
 @dataclass
@@ -148,6 +150,8 @@ class Store:
         self.comments: dict[str, Comment] = {}
         self.txns: list[Txn] = []
         self.starts: dict[tuple[str, str], float] = {}
+        self.consents: dict[tuple[str, str], float] = {}  # (study id, user id) -> when they agreed to take part
+        self.share_name: dict[tuple[str, str], bool] = {}  # (study id, user id) -> chose to show their name
         self.ad_starts: dict[tuple[str, str], float] = {}  # (ad id, user id) -> start time
         self.ad_claims: set[tuple[str, str, int]] = set()  # (user id, ad id, day)
         self.sessions: dict[str, str] = {}  # token -> user id

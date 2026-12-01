@@ -1,0 +1,50 @@
+/* "How it works" demo. Tokens from DESIGN.md; yellow only on tokens. */
+.rq {
+  & .ss-stage {
+    --ss-accent: #6d28d9;
+    --rq-ink: #0f0d14;
+    --rq-muted: #6b6578;
+    --rq-line: #ebe9f0;
+    --rq-ease: cubic-bezier(0.16, 1, 0.3, 1);
+    font-family: Figtree, system-ui, sans-serif;
+    background: transparent;
+    overflow: hidden;
+  }
+
+  /* The window hangs from the top-left and bleeds off the bottom; the card straddles its right edge */
+  .rq-window { position: absolute; top: 74px; left: 8px; height: 440px; }
+  & .ss-stage[data-layout='compact'] .rq-window { left: 8px; top: 74px; height: 520px; }
+
+  .rq-body { padding: 18px 20px; display: flex; flex-direction: column; gap: 12px; background: #fff; height: 100%; color: var(--rq-ink); }
+  .rq-kicker { font-size: 13px; color: var(--rq-muted); font-weight: 600; }
+  .rq-title { font-size: 19px; font-weight: 800; letter-spacing: -0.01em; margin-top: -8px; }
+  .rq-field { min-height: 64px; border: 1.5px solid var(--rq-line); border-radius: 12px; padding: 10px 12px; font-size: 14.5px; line-height: 1.45; transition: border-color 0.2s, box-shadow 0.2s; }
+  .rq-field[data-focus] { border-color: #6d28d9; box-shadow: 0 0 0 4px #f1ebfd; }
+  .rq-placeholder { color: #a39cb0; }
+  .rq-caret { display: inline-block; width: 2px; height: 17px; background: #6d28d9; vertical-align: -3px; margin-left: 1px; animation: rq-blink 1s steps(1) infinite; }
+  .rq-ai { align-self: flex-start; display: inline-flex; align-items: center; height: 34px; padding: 0 14px; border-radius: 999px; border: 1.5px solid #6d28d9; color: #5b21b6; font-size: 14px; font-weight: 800; background: #fff; }
+  .rq-ai[data-state='ready'] { background: #f1ebfd; }
+  .rq-chips { display: flex; flex-wrap: wrap; gap: 6px; min-height: 30px; }
+  .rq-chip { display: inline-flex; align-items: center; height: 28px; padding: 0 11px; border-radius: 999px; background: #f1ebfd; color: #5b21b6; font-size: 13.5px; font-weight: 800;
+    opacity: 0; transform: translateY(-6px) scale(0.94); transition: opacity 0.3s var(--rq-ease), transform 0.35s var(--rq-ease); }
+  .rq-chip[data-show] { opacity: 1; transform: none; }
+  .rq-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-top: 12px; border-top: 1px solid var(--rq-line); }
+  .rq-budget { font-size: 13.5px; color: var(--rq-muted); font-weight: 600; }
+  .rq-budget b { display: inline-flex; align-items: center; height: 24px; padding: 0 9px; border-radius: 999px; background: #ffe45c; color: #3d3200; font-weight: 900; margin-left: 4px; }
+  .rq-publish { display: inline-flex; align-items: center; height: 36px; padding: 0 18px; border-radius: 999px; background: #0f0d14; color: #fff; font-size: 14px; font-weight: 800; }
+  .rq-publish[data-done] { background: #6d28d9; }
+
+  .rq-card { position: absolute; right: 8px; top: 6px; width: 196px; padding: 14px 16px; border-radius: 18px; background: #fff; border: 1px solid var(--rq-line);
+    box-shadow: 0 18px 40px rgba(15, 13, 20, 0.16); display: flex; flex-direction: column; gap: 6px; color: var(--rq-ink);
+    opacity: 0; transform: translateY(-10px); transition: opacity 0.5s var(--rq-ease), transform 0.6s var(--rq-ease); }
+  .rq-card[data-show] { opacity: 1; transform: none; }
+  /* The card is the payoff; it straddles the window's empty title bar, never the form */
+  & .ss-stage[data-layout='compact'] .rq-card { right: 8px; top: 6px; width: 178px; }
+  .rq-card__label { font-size: 12.5px; color: var(--rq-muted); font-weight: 700; }
+  .rq-card__row { font-size: 14px; color: var(--rq-muted); }
+  .rq-card__row b { font-size: 30px; color: var(--rq-ink); font-weight: 800; margin-right: 2px; }
+  .rq-meter { height: 6px; border-radius: 99px; background: var(--rq-line); overflow: hidden; }
+  .rq-meter i { display: block; height: 100%; background: #6d28d9; border-radius: 99px; transition: width 0.9s var(--rq-ease); }
+  .rq-card__note { font-size: 12.5px; color: var(--rq-muted); }
+}
+@keyframes rq-blink { 50% { opacity: 0; } }
