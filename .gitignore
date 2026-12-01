@@ -14,3 +14,5 @@ pitch-final/
 pitch-ui/
 pitch-video/
 reel/
+.vercel
+.env*

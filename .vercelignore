@@ -1,0 +1,11 @@
+backend/.venv
+backend/.env
+frontend/.env
+frontend/node_modules
+node_modules
+ad-video
+pitch-deck
+pitch-final
+pitch-ui
+pitch-video
+reel

@@ -49,9 +49,15 @@ Open http://localhost:5173. Set `VITE_PUBLIC_URL` (in `frontend/.env`) to the de
 
 - **Google:** with `GOOGLE_CLIENT_ID` set, students press "Continue with Google" and use their `@g.batstate-u.edu.ph` account.
 - **Demo mode:** type any name and a `…@g.batstate-u.edu.ph` email (no password; the same email logs you back in). Recognized universities (BatStateU, UP, and any an admin approves) can sign up and join their own community; other university emails can send a request; non-university emails are refused.
-- **Demo researcher (Mika Reyes):** "Use demo researcher account" on the sign-in page. Owns "Social media use and study habits of IT students" with 25 sample responses (2 flagged).
+- **Demo researcher (Maiki Kin Tos):** log in with `researcher@g.batstate-u.edu.ph`. Owns "Social media use and study habits of IT students" with 25 sample responses (2 flagged).
+- **Demo admin:** log in with `admin@g.batstate-u.edu.ph`, then open `#/admin`.
+- **Demo password:** both seeded accounts use the password in `RESPONDEE_DEMO_PASSWORD` (set in `backend/.env` and on Vercel; never commit it). Unset, they have no password. Locally with dev auth on, the sign-up page also shows a one-click demo researcher button.
 
 Seeded responses, hearts and comments are sample data and are labeled "Sample data" on the results page.
+
+## Deploy (Vercel)
+
+One Vercel project serves the Vite build and the FastAPI app as a Python function (`api/index.py`, `vercel.json`). Production env: `GEMINI_API_KEY`, `GEMINI_MODEL`, `RESPONDEE_LIVE_AI=1`, `RESPONDEE_DEV_AUTH=0`, `RESPONDEE_ADMIN_EMAILS`, `RESPONDEE_DEMO_PASSWORD`. Data is in memory: a cold start or a second instance reseeds it, so sign-ups and answers are not durable. Deploy with `npx vercel deploy --prod`.
 
 ## Demo script (about 60 seconds of screen recording)
 

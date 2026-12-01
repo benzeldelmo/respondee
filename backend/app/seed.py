@@ -1,5 +1,6 @@
 """Demo seed data. Every seeded response is marked sample=True and shown as "Sample data" in the UI."""
 import base64
+import os
 import random
 import time
 from pathlib import Path
@@ -7,6 +8,7 @@ from datetime import date, timedelta
 
 from . import tokens
 from .communities import community_of
+from .passwords import hash_password
 from .profile import program_field_for
 from .universities import STATIC
 
@@ -289,6 +291,11 @@ def seed(store: Store) -> None:
     rep = store.new_id("rep")
     store.reports[rep] = Report(rep, crowd[0].id, "study", studies[-1].id, "misleading",
                                 "Says 5 minutes but it took me 20.", "open", now - 3600)
+    # Demo-day logins: the password comes from the environment, never the (public) repo
+    demo_password = os.environ.get("RESPONDEE_DEMO_PASSWORD")
+    if demo_password:
+        demo.password_hash = admin.password_hash = hash_password(demo_password)
+
     msg = store.new_id("m")
     store.contacts[msg] = ContactMessage(msg, "Paolo Garcia", "paolo@g.batstate-u.edu.ph", "Research help",
                                          "How do I get more respondents from other colleges?", now - 7200)

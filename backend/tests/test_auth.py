@@ -86,3 +86,20 @@ def test_auth_config(client, monkeypatch):
     assert client.get("/api/auth/config").json() == {"google_client_id": None, "dev_auth": True}
     monkeypatch.setenv("GOOGLE_CLIENT_ID", "cid")
     assert client.get("/api/auth/config").json() == {"google_client_id": "cid", "dev_auth": True}
+
+
+def test_demo_password_lets_seeded_accounts_log_in(monkeypatch):
+    monkeypatch.setenv("RESPONDEE_DEMO_PASSWORD", "demo-pass-123")
+    client = TestClient(create_app())
+    for email in ("researcher@g.batstate-u.edu.ph", "admin@g.batstate-u.edu.ph"):
+        r = client.post("/api/auth/login", json={"email": email, "password": "demo-pass-123"})
+        assert r.status_code == 200, r.text
+    assert client.post("/api/auth/login", json={"email": "admin@g.batstate-u.edu.ph",
+                                                "password": "wrong"}).status_code == 401
+
+
+def test_seeded_accounts_have_no_password_without_env(monkeypatch):
+    monkeypatch.delenv("RESPONDEE_DEMO_PASSWORD", raising=False)
+    client = TestClient(create_app())
+    r = client.post("/api/auth/login", json={"email": "admin@g.batstate-u.edu.ph", "password": "anything"})
+    assert r.status_code == 401
