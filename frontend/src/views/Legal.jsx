@@ -49,19 +49,19 @@ export function Privacy() {
       <ul>
         <li><b>Researchers</b> see the answers to their own questionnaire, how long each response took, and quality flags. They do not see your name or email. They see that you met their criteria, never your private answers.</li>
         <li><b>Students at your university</b> see your name, program, the questionnaires you publish, your comments and heart counts. People outside your university can open a questionnaire's share link to read about it; they cannot see your answers.</li>
-        <li><b>Our AI provider (Google Gemini)</b> receives a questionnaire's description of who can answer when a researcher asks AI to read it, and, when a researcher asks for AI insights, the questionnaire title, abstract, computed statistics and anonymous written answers. It never receives names or emails.</li>
+        <li><b>Our AI provider (Google Gemini)</b> receives a questionnaire's description of who can answer when a researcher asks AI to read it, and, when a researcher asks for AI insights, the questionnaire title, abstract and computed statistics. It receives your written answers only if you agreed when you started that questionnaire, with emails, phone numbers, ID numbers and links removed. It never receives names or emails.</li>
         <li>We do not sell your data or use it for advertising.</li>
         <li>You can choose to watch sponsored ads in your wallet to earn tokens. Everyone sees the same ads. We don't use your profile to pick them, and sponsors don't receive your data. We record only which ads you watched and when, to give you your tokens and keep to the daily limit.</li>
       </ul>
 
       <h2>How long we keep it</h2>
-      <p>We keep your data while your account is active. When you ask us to delete your account, we delete your profile and private answers. Answers you already submitted stay in the researcher's results without your name, because removing them would change finished research.</p>
+      <p>We keep your data while your account is active. When you delete your account (Profile, Account, Delete), we delete your profile, private answers, comments, tokens and your closed questionnaires. Answers you already submitted stay in the researcher's results without your name, because removing them would change finished research.</p>
 
       <h2>Your rights</h2>
-      <p>You can ask to see, correct, download or delete your data, or object to how we use it. Most of your profile can be edited any time from your Profile page. For anything else, send a <a href="#/contact?topic=Privacy%20request">Privacy request</a>. You can also file a complaint with the National Privacy Commission.</p>
+      <p>You can see, correct, download or delete your data, or object to how we use it. Edit your profile any time from your Profile page. Download your data or delete your account from Profile, Account. For anything else, send a <a href="#/contact?topic=Privacy%20request">Privacy request</a>. You can also file a complaint with the National Privacy Commission.</p>
 
       <h2>Security</h2>
-      <p>Sign-in goes through Google, so we never see your password. Private answers are stored apart from your profile and are never sent to researchers. No system is perfectly secure; if something goes wrong that affects you, we will tell you.</p>
+      <p>You confirm your university email with a one-time code before your account is created. Passwords are stored only as salted scrypt hashes, and repeated wrong passwords pause log-in for 15 minutes. Private answers are stored apart from your profile and are never sent to researchers. No system is perfectly secure; if something goes wrong that affects you, we will tell you.</p>
 
       <h2>Changes</h2>
       <p>If we change this policy in a way that matters, we will tell you in the app before it takes effect.</p>

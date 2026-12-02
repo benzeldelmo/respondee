@@ -117,6 +117,8 @@ Settings go in `backend/.env`. All are optional.
 | `RESPONDEE_DEV_AUTH` | `1` keeps demo sign-in on, `0` turns it off. |
 | `RESPONDEE_ADMIN_EMAILS` | Comma-separated emails with admin access. |
 | `RESPONDEE_DEMO_PASSWORD` | Password for the seeded researcher and admin accounts. Unset, they can't log in with a password. |
+| `RESPONDEE_SMTP_HOST`, `RESPONDEE_SMTP_PORT`, `RESPONDEE_SMTP_USER`, `RESPONDEE_SMTP_PASSWORD`, `RESPONDEE_MAIL_FROM` | SMTP server for sign-up codes and password-reset links (port defaults to 587, STARTTLS). Without it, email sign-up is closed unless `RESPONDEE_DEV_AUTH=1`, which shows the code on screen. |
+| `RESPONDEE_PUBLIC_URL` | Address used in emailed reset links. Defaults to the address the request came in on. |
 
 Set `VITE_PUBLIC_URL` in `frontend/.env` to the deployed address so share links and QR codes point there.
 

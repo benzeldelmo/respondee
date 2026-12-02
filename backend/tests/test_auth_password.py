@@ -2,15 +2,22 @@ UNI = "ana@g.batstate-u.edu.ph"
 BODY = {"email": UNI, "password": "longpass1", "name": "Ana"}
 
 
+def register(client, body=BODY):
+    """Sign up and confirm the emailed code (shown on screen in demo mode)."""
+    r = client.post("/api/auth/signup", json=body)
+    assert r.status_code == 200, r.text
+    return client.post("/api/auth/verify", json={"email": body["email"], "code": r.json()["dev_code"]})
+
+
 def test_signup_then_login(client):
-    r = client.post("/api/auth/signup", json=BODY)
+    r = register(client)
     assert r.status_code == 200 and r.json()["token"]
     r = client.post("/api/auth/login", json={"email": UNI, "password": "longpass1"})
     assert r.status_code == 200
 
 
 def test_login_errors_are_identical(client):
-    client.post("/api/auth/signup", json=BODY)
+    register(client)
     wrong = client.post("/api/auth/login", json={"email": UNI, "password": "nope"})
     unknown = client.post("/api/auth/login", json={"email": "bo@g.batstate-u.edu.ph", "password": "nope"})
     assert wrong.status_code == unknown.status_code == 401
@@ -23,7 +30,7 @@ def test_non_university_email_refused(client):
 
 
 def test_duplicate_signup_409(client):
-    client.post("/api/auth/signup", json=BODY)
+    register(client)
     assert client.post("/api/auth/signup", json=BODY).status_code == 409
 
 
@@ -37,7 +44,7 @@ def test_forgot_same_response_for_unknown_email(client):
 
 
 def test_reset_changes_password_and_ends_sessions(client):
-    old = client.post("/api/auth/signup", json=BODY).json()["token"]
+    old = register(client).json()["token"]
     link = client.post("/api/auth/forgot", json={"email": UNI}).json()["reset_link"]
     token = link.split("token=")[1]
     assert client.post("/api/auth/reset", json={"token": token, "password": "newpass123"}).status_code == 200

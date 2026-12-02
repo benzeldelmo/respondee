@@ -1,6 +1,6 @@
 import { ChevronRight, CircleHelp, FileText, Mail, Shield, TriangleAlert, Compass } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
-import { api } from '../api'
+import { api, download } from '../api'
 import { useApp } from '../app-context'
 import Avatar from '../components/Avatar'
 import { go } from '../router'
@@ -143,14 +143,43 @@ function LinkRow({ href, icon: Icon, label, hint }) {
 }
 
 export function Account() {
-  const { me } = useApp()
+  const { me, toast, signOut } = useApp()
   const google = !!localStorage.getItem('session')
+  const [busy, setBusy] = useState('')
+
+  async function downloadData() {
+    setBusy('download')
+    try { await download('/me/data', 'respondee-my-data.json') } catch (e) { toast(e.message) } finally { setBusy('') }
+  }
+  async function deleteAccount() {
+    if (!window.confirm('Delete your account? Your profile, private answers, comments, tokens and closed questionnaires are deleted. Answers you submitted stay in researchers\' results without your name. This can\'t be undone.')) return
+    setBusy('delete')
+    try {
+      await api('/me/delete', { method: 'POST', body: { confirm: true } })
+      toast('Your account was deleted')
+      signOut()
+    } catch (e) { toast(e.message); setBusy('') }
+  }
   return (
     <>
       <div className="set-row"><div className="set-label">Email</div><span className="set-value">{me.email}</span></div>
       <div className="set-row"><div className="set-label">University</div><span className="set-value">{me.university?.name || me.community_name}</span></div>
       <div className="set-row"><div className="set-label">Sign-in</div><span className="set-value">{google ? 'Google' : 'Email and password'}</span></div>
       <LinkRow href="#/wallet" icon={Shield} label="Tokens" hint={`${me.balance} tokens in your wallet`} />
+      <div className="set-row">
+        <div>
+          <div className="set-label">Your data</div>
+          <p className="set-hint">Download everything Respondee keeps about you, as a JSON file.</p>
+        </div>
+        <button type="button" className="btn btn-ghost btn-sm" aria-busy={busy === 'download'} disabled={!!busy} onClick={downloadData}>Download</button>
+      </div>
+      <div className="set-row">
+        <div>
+          <div className="set-label">Delete account</div>
+          <p className="set-hint">Close your open questionnaires first.</p>
+        </div>
+        <button type="button" className="btn btn-danger btn-sm" aria-busy={busy === 'delete'} disabled={!!busy} onClick={deleteAccount}>Delete</button>
+      </div>
     </>
   )
 }

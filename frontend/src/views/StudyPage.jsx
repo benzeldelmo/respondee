@@ -16,6 +16,7 @@ export default function StudyPage({ id }) {
   const [stage, setStage] = useState('intro') // intro | answering | done
   const [consent, setConsent] = useState(false)
   const [shareName, setShareName] = useState(false)
+  const [aiOk, setAiOk] = useState(false)
   const [answers, setAnswers] = useState({})
   const [result, setResult] = useState(null)
   const [submitError, setSubmitError] = useState('')
@@ -35,7 +36,7 @@ export default function StudyPage({ id }) {
   async function start() {
     setBusy(true)
     try {
-      const r = await api(`/studies/${id}/start`, { method: 'POST', body: { consent: true, share_name: shareName } })
+      const r = await api(`/studies/${id}/start`, { method: 'POST', body: { consent: true, share_name: shareName, ai_ok: aiOk } })
       setStudy((s) => ({ ...s, stimuli: r.stimuli }))
       setStage('answering')
     } catch (e) {
@@ -139,6 +140,7 @@ export default function StudyPage({ id }) {
                     <li><b>Who's asking:</b> {study.post?.author?.name || 'The researcher'}, for “{study.title}”.</li>
                     <li><b>Voluntary:</b> nothing is saved until you submit, and leaving costs you nothing.</li>
                     <li><b>Your data:</b> your email is never shown. Your name is shown only if you choose. Your answers are used only for this questionnaire, under the Data Privacy Act of 2012.</li>
+                    <li><b>AI:</b> the researcher can ask Google Gemini to summarise the results. It gets the totals. It gets your written answers only if you tick the box below, with emails, phone numbers and ID numbers removed, and never your name or email.</li>
                     <li><b>Rewards:</b> very fast or same-answer responses are checked by the researcher before you get your tokens.</li>
                     <li><b>Questions:</b> ask the researcher in the comments, read the <a href="#/privacy">Privacy Policy</a>, or <a href="#/contact">contact Respondee</a>.</li>
                   </ul>
@@ -155,6 +157,10 @@ export default function StudyPage({ id }) {
                   </label>
                   <p className="identity-note"><ShieldCheck size={16} aria-hidden="true" /> Either way, Respondee confirms you're a real student from a verified university account.</p>
                 </fieldset>
+                <label className="check consent-check">
+                  <input type="checkbox" checked={aiOk} onChange={(e) => setAiOk(e.target.checked)} />
+                  <span>Optional: let AI (Google Gemini) read my written answers, without my name, to help summarise the results.</span>
+                </label>
                 <label className="check consent-check">
                   <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
                   <span>I agree to take part.</span>

@@ -79,6 +79,7 @@ class Response:
     submitted_at: float = field(default_factory=time.time)
     consented_at: float | None = None  # when the respondent agreed to the consent summary (None on seeded samples)
     respondent_name: str | None = None  # only when the respondent chose to show their name; anonymous otherwise
+    ai_ok: bool = False  # respondent agreed that their written answers, masked, may go to the AI summary
 
 
 @dataclass
@@ -152,6 +153,9 @@ class Store:
         self.starts: dict[tuple[str, str], float] = {}
         self.consents: dict[tuple[str, str], float] = {}  # (study id, user id) -> when they agreed to take part
         self.share_name: dict[tuple[str, str], bool] = {}  # (study id, user id) -> chose to show their name
+        self.ai_ok: dict[tuple[str, str], bool] = {}  # (study id, user id) -> agreed to AI reading their written answers
+        self.pending_signups: dict[str, dict] = {}  # email -> {name, password_hash, code, expires_at, tries}
+        self.login_fails: dict[str, list[float]] = {}  # email -> times of recent failed log-ins
         self.ad_starts: dict[tuple[str, str], float] = {}  # (ad id, user id) -> start time
         self.ad_claims: set[tuple[str, str, int]] = set()  # (user id, ad id, day)
         self.sessions: dict[str, str] = {}  # token -> user id

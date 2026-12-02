@@ -1,8 +1,10 @@
 import base64
 import csv
+import hmac
 import io
 import re
 import os
+import secrets
 import time
 from dataclasses import asdict
 from datetime import datetime, timedelta, timezone
@@ -14,7 +16,7 @@ from fastapi.responses import Response as RawResponse
 from starlette.concurrency import run_in_threadpool
 from pydantic import BaseModel, Field, field_validator
 
-from . import admin, ads, ai, ai_demo, analysis, passwords, questions as qtypes, universities, auth, communities, matching, profile as prof, quality, stimuli, tokens
+from . import admin, ads, ai, ai_demo, analysis, mailer, passwords, questions as qtypes, universities, auth, communities, matching, profile as prof, quality, stimuli, tokens
 from .store import Comment, ContactMessage, Report, UniversityRequest, Question, Response, Store, Study, User
 
 load_dotenv()
@@ -25,6 +27,15 @@ class EmailSignupIn(BaseModel):
     email: str = Field(max_length=200)
     password: str = Field(min_length=8, max_length=200)
     name: str = Field(min_length=1, max_length=80)
+
+
+class VerifyIn(BaseModel):
+    email: str = Field(max_length=200)
+    code: str = Field(max_length=10)
+
+
+class DeleteIn(BaseModel):
+    confirm: bool = False
 
 
 class LoginIn(BaseModel):
@@ -185,6 +196,7 @@ class StudyIn(BaseModel):
 class StartIn(BaseModel):
     consent: bool = False
     share_name: bool = False  # anonymous unless the respondent opts in
+    ai_ok: bool = False  # written answers reach the AI summary only if the respondent opts in
 
 
 class AnswersIn(BaseModel):
@@ -196,6 +208,17 @@ class CommentIn(BaseModel):
 
 
 INSIGHT_COST = 3
+CODE_TTL, CODE_TRIES = 15 * 60, 5  # sign-up code: valid 15 minutes, 5 guesses
+LOGIN_TRIES, LOGIN_WINDOW = 5, 15 * 60  # failed log-ins per email before a 15-minute wait
+
+
+def show_codes() -> bool:
+    """Demo only: put sign-up codes and reset links on screen instead of emailing them."""
+    return os.environ.get("RESPONDEE_DEV_AUTH") == "1"
+
+
+def public_url(request: Request) -> str:
+    return (os.environ.get("RESPONDEE_PUBLIC_URL") or str(request.base_url)).rstrip("/")
 AI_DOWN = "AI service unavailable, enter criteria manually"
 
 
@@ -276,32 +299,76 @@ def create_app(seed: bool = True) -> FastAPI:
         if any(u.email == email for u in store.users.values()):
             # a Google-only account must not get a password from anyone who only types its address
             raise HTTPException(409, "An account with this email already exists. Log in instead.")
-        user = User(id=store.new_id("u"), email=email, name=body.name.strip(),
-                    community=communities.community_of(email), password_hash=passwords.hash_password(body.password))
+        if not mailer.configured() and not show_codes():
+            raise HTTPException(503, "Email sign-up isn't available right now. Sign in with Google instead.")
+        # the account exists only after the code sent to this address comes back: proves the person owns it
+        code = f"{secrets.randbelow(10**6):06d}"
+        store.pending_signups[email] = {"name": body.name.strip(), "password_hash": passwords.hash_password(body.password),
+                                        "code": code, "expires_at": time.time() + CODE_TTL, "tries": 0}
+        out = {"verify": True, "email": email}
+        if mailer.configured():
+            sent = mailer.send(email, "Your Respondee sign-up code",
+                               f"Your Respondee code is {code}. It expires in 15 minutes.\n\n"
+                               "If you didn't sign up for Respondee, ignore this email.")
+            if not sent:
+                store.pending_signups.pop(email, None)
+                raise HTTPException(502, "We couldn't send the code. Try again in a minute.")
+        if show_codes():
+            out["dev_code"] = code
+        return out
+
+    @app.post("/api/auth/verify")
+    def verify_email(body: VerifyIn):
+        email = body.email.strip().lower()
+        pending = store.pending_signups.get(email)
+        if not pending or pending["expires_at"] < time.time() or pending["tries"] >= CODE_TRIES:
+            store.pending_signups.pop(email, None)
+            raise HTTPException(400, "That code has expired. Sign up again to get a new one.")
+        if not hmac.compare_digest(pending["code"], body.code.strip()):
+            pending["tries"] += 1
+            raise HTTPException(400, "That code isn't right. Check your email and try again.")
+        del store.pending_signups[email]
+        if any(u.email == email for u in store.users.values()):
+            raise HTTPException(409, "An account with this email already exists. Log in instead.")
+        user = User(id=store.new_id("u"), email=email, name=pending["name"],
+                    community=communities.community_of(email), password_hash=pending["password_hash"])
         store.users[user.id] = user
         return start_session(user)
+
+    def recent_fails(email: str) -> list[float]:
+        now = time.time()
+        fails = [t for t in store.login_fails.get(email, []) if now - t < LOGIN_WINDOW]
+        store.login_fails[email] = fails
+        return fails
 
     @app.post("/api/auth/login")
     def email_login(body: LoginIn):
         email = body.email.strip().lower()
+        if len(recent_fails(email)) >= LOGIN_TRIES:
+            raise HTTPException(429, "Too many tries. Wait 15 minutes, or reset your password.")
         user = next((u for u in store.users.values() if u.email == email), None)
         if not user or not passwords.check_password(body.password, user.password_hash):
+            store.login_fails[email].append(time.time())
             raise HTTPException(401, "Email or password is incorrect")
+        store.login_fails.pop(email, None)
         if user.suspended:
             raise HTTPException(403, "Your account is suspended. Contact support if you think this is a mistake.")
         return start_session(user)
 
     @app.post("/api/auth/forgot")
-    def forgot(body: ForgotIn):
-        """Same answer whether or not the account exists. Demo: the link is shown on screen and logged."""
+    def forgot(body: ForgotIn, request: Request):
+        """Same answer whether or not the account exists. Emailed when SMTP is set; demo shows it on screen."""
         email = body.email.strip().lower()
         user = next((u for u in store.users.values() if u.email == email and u.password_hash), None)
         out = {"ok": True, "message": "If that account exists, a reset link is on its way."}
         if user:
             token = passwords.new_reset_token(store, user.id, time.time())
             link = f"/#/reset?token={token}"
-            print(f"[demo] password reset link for {email}: {link}")
-            if os.environ.get("RESPONDEE_DEV_AUTH") == "1":
+            if mailer.configured():
+                mailer.send(email, "Reset your Respondee password",
+                            f"Open this link within 30 minutes to choose a new password:\n{public_url(request)}{link}\n\n"
+                            "If you didn't ask for this, ignore this email. Your password stays the same.")
+            if show_codes():
                 out["reset_link"] = link
         return out
 
@@ -484,6 +551,59 @@ def create_app(seed: bool = True) -> FastAPI:
         user.photo = None
         return user_out(user)
 
+    @app.get("/api/me/data")
+    def my_data(user: User = Depends(current_user)):
+        """Everything Respondee holds about the caller, as one JSON file."""
+        def answers_out(r: Response) -> dict:
+            study = store.studies.get(r.study_id)
+            qs = study.questions if study else []
+            return {"questionnaire": study.title if study else "", "submitted_at": r.submitted_at, "status": r.status,
+                    "name_shown": r.respondent_name is not None, "ai_summary_allowed": r.ai_ok,
+                    "answers": {q.text: qtypes.answer_text(q, r.answers.get(q.id)) for q in qs if q.id in r.answers}}
+        return {
+            "exported_at": datetime.now(PH).isoformat(timespec="seconds"),
+            "account": user_out(user),
+            "private_answers": user.private,
+            "responses": [answers_out(r) for r in store.responses.values() if r.user_id == user.id],
+            "questionnaires": [{"title": s.title, "status": s.status, "created_at": s.created_at}
+                               for s in store.studies.values() if s.owner_id == user.id],
+            "comments": [{"questionnaire": store.studies[c.study_id].title if c.study_id in store.studies else "",
+                          "text": c.text, "created_at": c.created_at} for c in store.comments.values() if c.user_id == user.id],
+            "transactions": [asdict(t) for t in store.txns if t.user_id == user.id],
+        }
+
+    @app.post("/api/me/delete")
+    def delete_account(body: DeleteIn, user: User = Depends(current_user)):
+        """Deletes the account and everything tied to it. Submitted answers stay in researchers' results, unnamed."""
+        if not body.confirm:
+            raise HTTPException(400, "Confirm that you want to delete your account")
+        if any(s.owner_id == user.id and s.status == "open" for s in store.studies.values()):
+            raise HTTPException(409, "Close your open questionnaires first, so unused tokens and respondents' rewards are settled.")
+        uid = user.id
+        own = {s.id for s in store.studies.values() if s.owner_id == uid}
+        for sid in own:
+            del store.studies[sid]
+        store.responses = {k: r for k, r in store.responses.items() if r.study_id not in own}
+        for r in store.responses.values():
+            if r.user_id == uid:
+                r.user_id, r.respondent_name = "", None
+        store.comments = {k: c for k, c in store.comments.items() if c.user_id != uid and c.study_id not in own}
+        for s in store.studies.values():
+            s.hearts.discard(uid)
+        for d in (store.consents, store.starts, store.share_name, store.ai_ok, store.ad_starts):
+            for key in [k for k in d if k[1] == uid]:
+                del d[key]
+        store.ad_claims = {c for c in store.ad_claims if c[0] != uid}
+        store.txns = [t for t in store.txns if t.user_id != uid]
+        store.sessions = {t: u for t, u in store.sessions.items() if u != uid}
+        store.reset_tokens = {t: v for t, v in store.reset_tokens.items() if v.get("user_id") != uid}
+        for rep in store.reports.values():
+            if rep.reporter_id == uid:
+                rep.reporter_id = ""
+        store.login_fails.pop(user.email, None)
+        del store.users[uid]
+        return {"ok": True}
+
     @app.get("/api/wallet")
     def wallet(user: User = Depends(current_user)):
         txns = [asdict(t) for t in store.txns if t.user_id == user.id]
@@ -650,6 +770,7 @@ def create_app(seed: bool = True) -> FastAPI:
         now = time.time()
         store.consents.setdefault((study_id, user.id), now)
         store.share_name[(study_id, user.id)] = body.share_name
+        store.ai_ok[(study_id, user.id)] = body.ai_ok
         store.starts.setdefault((study_id, user.id), now)
         return {"ok": True, "stimuli": study.stimuli}
 
@@ -678,13 +799,16 @@ def create_app(seed: bool = True) -> FastAPI:
         resp = Response(id=store.new_id("r"), study_id=study.id, user_id=user.id, answers=answers,
                         duration_seconds=round(duration, 1), flags=flags,
                         status="flagged" if flags else "valid", consented_at=consented_at,
-                        respondent_name=user.name if store.share_name.get((study.id, user.id)) else None)
+                        respondent_name=user.name if store.share_name.get((study.id, user.id)) else None,
+                        ai_ok=store.ai_ok.get((study.id, user.id), False))
         store.responses[resp.id] = resp
         if not flags:
             pay(study, user.id)
         return {"status": resp.status, "reward": study.reward, "flags": flags}
 
     def pay(study: Study, user_id: str):
+        if user_id not in store.users:  # respondent deleted their account: the reward stays held, returned on close
+            return
         amount = min(study.reward, study.held)
         study.held -= amount
         tokens.credit(store, user_id, amount, "reward", f"Answered: {study.title}")
@@ -798,7 +922,7 @@ def create_app(seed: bool = True) -> FastAPI:
             study.insight = ai_demo.summary()
             return {"summary": study.insight, "cost": INSIGHT_COST, "demo": True}
         payload = {"title": study.title, "abstract": study.abstract,
-                   "stats": analysis.compute_stats(study, study_responses(study.id))}
+                   "stats": analysis.ai_stats(study, study_responses(study.id))}
         try:
             summary = ai.summarize(payload)
         except ai.AIError:

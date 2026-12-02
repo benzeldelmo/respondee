@@ -19,6 +19,8 @@ export default function SignUp() {
   const [busy, setBusy] = useState(false)
   const [uni, setUni] = useState(null) // lookup result for the typed email
   const [req, setReq] = useState({ open: false, name: '', note: '', sent: false, busy: false, error: '' })
+  const [pending, setPending] = useState(null) // { email, dev_code? } once a code is sent
+  const [code, setCode] = useState('')
 
   // Recognize the university as the email is typed
   useEffect(() => {
@@ -55,7 +57,20 @@ export default function SignUp() {
     setBusy(true)
     setError('')
     try {
-      const r = await api('/auth/signup', { method: 'POST', body: { name, email, password } })
+      setPending(await api('/auth/signup', { method: 'POST', body: { name, email, password } }))
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function verify(e) {
+    e.preventDefault()
+    setBusy(true)
+    setError('')
+    try {
+      const r = await api('/auth/verify', { method: 'POST', body: { email: pending.email, code: code.trim() } })
       signedIn({ ...r.user, token: r.token })
     } catch (err) {
       setError(err.message)
@@ -78,6 +93,21 @@ export default function SignUp() {
           <p className="muted">Use your university email. Finish two short steps after this and your welcome gift is yours.</p>
         </div>
 
+        {pending ? (
+          <form onSubmit={verify} noValidate className="auth-form">
+            <p>We sent a 6-digit code to <b>{pending.email}</b>. Enter it to confirm this email is yours.</p>
+            {pending.dev_code && <p className="hint" role="status">Demo mode: your code is <b className="num">{pending.dev_code}</b></p>}
+            <div className="field">
+              <label htmlFor="code">Code</label>
+              <input id="code" className="input num" inputMode="numeric" autoComplete="one-time-code" maxLength={6}
+                value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} required />
+              <p className="hint">It expires in 15 minutes. Check your spam folder if you don't see it.</p>
+            </div>
+            {error && <p className="error" role="alert">{error}</p>}
+            <button className="btn btn-brand btn-block" disabled={busy || code.length !== 6} aria-busy={busy}>Confirm email</button>
+            <button type="button" className="btn btn-ghost btn-block" onClick={() => { setPending(null); setCode(''); setError('') }}>Use a different email</button>
+          </form>
+        ) : (
         <form onSubmit={submit} noValidate className="auth-form">
             <div className="field">
               <label htmlFor="name">Full name</label>
@@ -132,6 +162,7 @@ export default function SignUp() {
             {error && <p className="error" role="alert">{error}</p>}
             <button className="btn btn-brand btn-block" disabled={busy || !name.trim() || !email.trim() || password.length < 8 || uni?.recognized === false} aria-busy={busy}>Sign up</button>
           </form>
+        )}
 
         <GoogleSignIn config={config} onSignedIn={signedIn} mode="signup" />
 

@@ -106,7 +106,7 @@ def _respond(store, rng, study, user, status="valid", answers=None, duration=Non
     answers = answers or {q.id: _answer(rng, q, rng.choice([1, 1, 0, -1])) for q in study.questions}
     r = Response(id=store.new_id("r"), study_id=study.id, user_id=user.id, answers=answers,
                  duration_seconds=duration or round(rng.uniform(90, 400), 1), flags=flags or [],
-                 status=status, sample=True)
+                 status=status, sample=True, ai_ok=True)  # fictional sample answers
     store.responses[r.id] = r
     if status == "valid":
         study.held -= study.reward

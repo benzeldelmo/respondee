@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { api } from '../api'
 import AuthLayout from '../components/AuthLayout'
 
-// Demo: no email is sent. The reset link appears on screen (RESPONDEE_DEV_AUTH=1) and in the server log.
+// The reset link is emailed when SMTP is set. Demo (RESPONDEE_DEV_AUTH=1): it also appears on screen.
 export default function Forgot() {
   const [email, setEmail] = useState('')
   const [busy, setBusy] = useState(false)
