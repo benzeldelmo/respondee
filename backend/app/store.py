@@ -22,6 +22,7 @@ class User:
     settings: dict = field(default_factory=lambda: dict(DEFAULT_SETTINGS))
     suspended: bool = False
     password_hash: str | None = None  # scrypt hash; see passwords.py. None for Google-only accounts
+    email_verified: bool = False  # confirmed the school email by sign-up code or Google; demo sign-in never does
 
 
 @dataclass
@@ -79,6 +80,7 @@ class Response:
     submitted_at: float = field(default_factory=time.time)
     consented_at: float | None = None  # when the respondent agreed to the consent summary (None on seeded samples)
     respondent_name: str | None = None  # only when the respondent chose to show their name; anonymous otherwise
+    verified: bool = False  # respondent had confirmed their school email when they answered; kept after account deletion
     ai_ok: bool = False  # respondent agreed that their written answers, masked, may go to the AI summary
 
 

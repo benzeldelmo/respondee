@@ -288,7 +288,9 @@ def create_app(seed: bool = True) -> FastAPI:
         err = communities.signup_error(email)
         if err:
             raise HTTPException(*err)
-        return start_session(find_or_create(email, str(claims.get("name", ""))))
+        user = find_or_create(email, str(claims.get("name", "")))
+        user.email_verified = True
+        return start_session(user)
 
     @app.post("/api/auth/signup")
     def email_signup(body: EmailSignupIn):
@@ -331,7 +333,7 @@ def create_app(seed: bool = True) -> FastAPI:
         if any(u.email == email for u in store.users.values()):
             raise HTTPException(409, "An account with this email already exists. Log in instead.")
         user = User(id=store.new_id("u"), email=email, name=pending["name"],
-                    community=communities.community_of(email), password_hash=pending["password_hash"])
+                    community=communities.community_of(email), password_hash=pending["password_hash"], email_verified=True)
         store.users[user.id] = user
         return start_session(user)
 
@@ -801,7 +803,7 @@ def create_app(seed: bool = True) -> FastAPI:
                         duration_seconds=round(duration, 1), flags=flags,
                         status="flagged" if flags else "valid", consented_at=consented_at,
                         respondent_name=user.name if store.share_name.get((study.id, user.id)) else None,
-                        ai_ok=store.ai_ok.get((study.id, user.id), False))
+                        ai_ok=store.ai_ok.get((study.id, user.id), False), verified=user.email_verified)
         store.responses[resp.id] = resp
         if not flags:
             pay(study, user.id)
@@ -834,6 +836,7 @@ def create_app(seed: bool = True) -> FastAPI:
                            "duration_seconds": r.duration_seconds, "sample": r.sample} for r in rs],
             "has_sample": any(r.sample for r in rs),
             "insight": study.insight,
+            "verification": analysis.verification(study, rs),
         }
 
     def export_rows(study: Study) -> list[dict]:
@@ -848,6 +851,7 @@ def create_app(seed: bool = True) -> FastAPI:
         return {"study": matching.study_out(store, study, user.id),
                 "stats": analysis.compute_stats(study, study_responses(study.id)),
                 "responses": export_rows(study), "insight": study.insight,
+                "verification": analysis.verification(study, study_responses(study.id)),
                 "community_name": communities.school_info(study.community)["name"]}
 
     @app.get("/api/studies/{study_id}/export.csv")
