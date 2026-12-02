@@ -42,7 +42,7 @@ const FAQS = [
   ['How does AI matching work?', 'When you publish, AI reads your description of who can answer and turns it into criteria such as program, year level, age and student type. You confirm them, then the system checks each profile against them. AI suggests; it never decides on its own.'],
   ['How do I earn tokens?', 'When you finish your background questions you get a welcome gift: 50 tokens for the first 10 students, 20 for everyone after. After that, every accepted response earns the reward shown on the questionnaire. You can also watch short sponsored ads in your wallet: 1 token each, up to 5 a day.'],
   ['How can I publish my research?', 'Tap New questionnaire, write your post and abstract, describe who can answer, build your questions and set a token budget of at least 2 tokens per respondent.'],
-  ['Can I both answer and publish research?', 'Yes. Every account does both. Many students answer questionnaires to earn the tokens for their own thesis.'],
+  ['Can I both answer and publish research?', 'Yes. Every account does both. Many students answer questionnaires to earn the tokens for their own research.'],
   ['Are my personal information and responses protected?', 'You choose, for each questionnaire, whether the researcher sees your name. Your email is never shown. Photos and 3D models are shown only to people taking part. Sensitive questions are asked only when a questionnaire needs them, and researchers never see those answers. Read our Privacy Policy for the details.'],
   ['Does Respondee interpret research results?', 'It helps. Statistics are computed by the system, not by AI. AI then writes a plain-language summary and a draft Summary of Findings, labeled as AI-generated, for you to check and edit.'],
 ]
@@ -110,7 +110,7 @@ export default function Landing({ section }) {
 
       <section className="l-hero">
         <div className="l-hero-copy">
-          <h1>Stuck finding people for your thesis?</h1>
+          <h1>Stuck finding people for your research?</h1>
           <p>Respondee puts your questionnaire in front of the students who fit it, and rewards them with tokens for their time. Need answers yourself? Answer a few questionnaires and earn tokens too.</p>
           <div className="l-actions">
             <button className="btn btn-brand" onClick={start}>Get Started</button>
@@ -140,7 +140,7 @@ export default function Landing({ section }) {
           </div>
           <div>
             <h3>Its purpose</h3>
-            <p>Better theses and class research, in support of SDG 4: Quality Education. AI assists each step, but people make every decision.</p>
+            <p>Better research papers and class projects, in support of SDG 4: Quality Education. AI assists each step, but people make every decision.</p>
           </div>
         </div>
       </section>

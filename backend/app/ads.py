@@ -9,7 +9,7 @@ KIND = "ad"
 
 # Sample sponsors for the prototype. Real partners replace these.
 SAMPLE_ADS = [
-    {"id": "ad1", "sponsor": "Campus Print Hub", "title": "Thesis binding in 24 hours", "body": "Hardbound and softbound copies, ready for your defense."},
+    {"id": "ad1", "sponsor": "Campus Print Hub", "title": "Research paper binding in 24 hours", "body": "Hardbound and softbound copies, ready for your defense."},
     {"id": "ad2", "sponsor": "Quiet Corner Study Cafe", "title": "Reserve a quiet study room", "body": "Group rooms with whiteboards, open until midnight."},
     {"id": "ad3", "sponsor": "StatsHelp Tutors", "title": "Stuck on your statistics chapter?", "body": "One-on-one sessions on SPSS, Excel and weighted means."},
     {"id": "ad4", "sponsor": "ReadyNotes", "title": "Notebooks made for research", "body": "Grid pages for field notes, interview logs and drafts."},

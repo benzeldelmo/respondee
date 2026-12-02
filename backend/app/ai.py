@@ -32,7 +32,7 @@ SUMMARY_PROMPT = """You are helping a university student researcher understand s
 Below are the study title, abstract and statistics that were ALREADY COMPUTED by the system.
 Write two short sections in plain language:
 1. "Summary" - what the numbers show, 3-5 sentences.
-2. "Draft Summary of Findings" - numbered findings in thesis style, one per question.
+2. "Draft Summary of Findings" - numbered findings in research-paper style, one per question.
 Use only the numbers given. Do not invent statistics, tests or percentages.
 Write plain text with simple markdown (### headings, **bold**, numbered lists). Never use LaTeX or $ signs.
 

@@ -29,13 +29,13 @@ One account plays three roles:
 
 ## Product Purpose
 
-Student researchers have no central place to find qualified respondents. Recruitment through group chats is slow, and unqualified or fake answers make a thesis unreliable. Respondee matches studies to eligible students, rewards respondents with tokens set aside up front, flags suspicious responses, and explains results in plain language.
+Student researchers have no central place to find qualified respondents. Recruitment through group chats is slow, and unqualified or fake answers make research unreliable. Respondee matches studies to eligible students, rewards respondents with tokens set aside up front, flags suspicious responses, and explains results in plain language.
 
 Success: a researcher gets enough genuine, qualified responses and can trust and understand the results.
 
 ## Positioning
 
-A social feed for research, not a form host. Studies come to the people who qualify. The researcher's budget is set aside up front and given to respondents as rewards when approved, with unused tokens returned on close. Built for universities to partner with as the research-respondent platform. AI assists three human decisions (matching, quality, interpretation) and never acts on its own.
+The official research participation tool of each partner university. The university pays a yearly institutional license (estimates: ₱150,000 to ₱750,000 by size; free one-semester pilot). Every final project includes research and surveys, and the license guarantees respondents are real, school-email-verified students of that university, so results are better and researchers find real problems and real solutions. A licensed university shows "Official research platform"; results state how many respondents are verified. Tokens have no cash value and are spent only inside Respondee. AI assists three human decisions (matching, quality, interpretation) and never acts on its own.
 
 ## Capabilities
 
@@ -77,7 +77,7 @@ A social feed for research, not a form host. Studies come to the people who qual
 ## Operating Context
 
 - Built for the AIdeathon pitch (SDG 4, Quality Education). Preliminary paper due 2026-11-12, 11:59 PM. Pitch video due the same window.
-- Thesis culture: Likert scales, weighted means, "Summary of Findings" chapters.
+- Research culture: every final project includes research and surveys; Likert scales, weighted means, "Summary of Findings" chapters.
 - Respondents browse on phones between classes. Researchers build studies and read results on laptops.
 
 ## Constraints
@@ -86,7 +86,7 @@ A social feed for research, not a form host. Studies come to the people who qual
 - AI calls are demo-only in the current plan. Live Gemini path is kept behind a flag.
 - Tokens are rewards with no cash value: no money changes hands. Copy says Rewards or Tokens, never payment.
 - Sensitive (private) answers never reach researchers' or admins' views.
-- Undecided: thesis-group co-ownership, respondent anonymity toward researchers, Data Privacy Act consent wording, the official BatStateU logo (demo use only; written permission needed before any public launch).
+- Undecided: research-group co-ownership, respondent anonymity toward researchers, Data Privacy Act consent wording, the official BatStateU logo (demo use only; written permission needed before any public launch).
 
 ## Brand Commitments
 

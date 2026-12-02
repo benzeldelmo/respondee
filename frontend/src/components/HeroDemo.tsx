@@ -83,7 +83,7 @@ export default function HeroDemo() {
                     <span className="rd-name">Maiki Kin Tos</span>
                     <Bar w={44} h={6} tone={2} />
                   </div>
-                  <div className="rd-caption">Need 6 more IT folks for my thesis!</div>
+                  <div className="rd-caption">Need 6 more IT folks for my research!</div>
                   <div className="rd-card">
                     <Bar w={64} h={14} r={7} tone={1} />
                     <div className="rd-card__title">Social media and study habits</div>

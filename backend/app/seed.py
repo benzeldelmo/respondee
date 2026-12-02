@@ -28,7 +28,7 @@ FIRST = ["Aira", "Bea", "Carlo", "Dani", "Enzo", "Faye", "Gab", "Hans", "Ina", "
 LAST = ["Reyes", "Santos", "Cruz", "Bautista", "Garcia", "Mendoza", "Torres", "Ramos", "Aquino", "Castillo"]
 
 COMMENTS = [
-    "Done! Good luck with your thesis 🙏", "Answered, took me 4 minutes.", "Interesting topic!",
+    "Done! Good luck with your research 🙏", "Answered, took me 4 minutes.", "Interesting topic!",
     "Can 2nd years join next time?", "Shared this with our block GC.", "Done po!",
     "Nice questions, very relatable.", "Hope you reach your target soon!",
 ]
@@ -147,7 +147,7 @@ def seed(store: Store) -> None:
         category="Information Technology", deadline=_in_days(10), required_respondents=30, budget=60,
         eligibility_text="3rd-year IT students aged 19-22",
         criteria={**ANY, "courses": ["BS Information Technology"], "year_levels": [3], "age_min": 19, "age_max": 22},
-        caption="Need 5 more 3rd-year IT folks for my thesis! Takes about 4 minutes, promise.",
+        caption="Need 5 more 3rd-year IT folks for my research! Takes about 4 minutes, promise.",
         questions=[
             Question("q1", "mc", "How many hours a day do you spend on social media?",
                      ["Less than 1", "1 to 3", "3 to 5", "More than 5"]),
