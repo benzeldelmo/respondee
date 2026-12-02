@@ -315,6 +315,7 @@ def create_app(seed: bool = True) -> FastAPI:
             if not sent:
                 store.pending_signups.pop(email, None)
                 raise HTTPException(502, "We couldn't send the code. Try again in a minute.")
+            store.pending_signups[email]["mailed"] = True  # only a code that reached the inbox proves ownership
         if show_codes():
             out["dev_code"] = code
         return out
@@ -333,7 +334,8 @@ def create_app(seed: bool = True) -> FastAPI:
         if any(u.email == email for u in store.users.values()):
             raise HTTPException(409, "An account with this email already exists. Log in instead.")
         user = User(id=store.new_id("u"), email=email, name=pending["name"],
-                    community=communities.community_of(email), password_hash=pending["password_hash"], email_verified=True)
+                    community=communities.community_of(email), password_hash=pending["password_hash"],
+                    email_verified=pending.get("mailed", False))  # demo codes shown on screen prove nothing
         store.users[user.id] = user
         return start_session(user)
 
@@ -832,7 +834,7 @@ def create_app(seed: bool = True) -> FastAPI:
         return {
             "study": matching.study_out(store, study, user.id),
             "stats": analysis.compute_stats(study, rs),
-            "responses": [{"id": r.id, "name": r.respondent_name, "status": r.status, "flags": r.flags,
+            "responses": [{"id": r.id, "name": r.respondent_name, "status": r.status, "flags": r.flags, "verified": r.verified,
                            "duration_seconds": r.duration_seconds, "sample": r.sample} for r in rs],
             "has_sample": any(r.sample for r in rs),
             "insight": study.insight,

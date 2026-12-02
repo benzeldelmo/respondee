@@ -22,7 +22,7 @@ const FEATURES = [
   ['AI-based respondent matching', 'Describe who you need in plain words, like "3rd-year working IT students aged 19–22". AI turns it into criteria you check, and only students who meet them see your questionnaire.'],
   ['Questionnaires that fit you', 'A feed of open questionnaires you qualify for, with the tokens you can earn, how long it takes, and how many slots are left.'],
   ['Questionnaire builder', 'Twelve question types, from multiple choice and Likert scales to grids, dates and ratings. Import questions from a PDF, attach photos or a 3D model for people to rate, and share it with a link or a QR code.'],
-  ['Consent and privacy built in', 'Every respondent reads a short consent before answering and chooses whether the researcher sees their name. Anonymous or not, each one is a real, verified student.'],
+  ['Consent and privacy built in', 'Every respondent reads a short consent before answering and chooses whether the researcher sees their name. Anonymous or not, each one signed up with a school email, and results show how many confirmed it.'],
   ['Token-based incentives', 'Your tokens are set aside when you publish and go to respondents as rewards for accepted answers. Unused tokens come back when you close the questionnaire.'],
   ['AI-assisted response analysis', 'Counts, percentages and weighted means are computed for you. AI then explains them in plain language, clearly labeled and kept apart from the numbers.'],
 ]

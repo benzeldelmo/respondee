@@ -106,7 +106,7 @@ export default function Results({ id }) {
               <div key={r.id} className="panel" style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center' }}>
                 <div style={{ flex: '1 1 240px' }}>
                   {r.flags.map((f) => <span key={f} className="chip chip-flag" style={{ marginRight: 6 }}>{f}</span>)}
-                  <p className="hint" style={{ marginTop: 6 }}><b>{r.name || 'Anonymous'}</b> · verified student · took {Math.round(r.duration_seconds)}s</p>
+                  <p className="hint" style={{ marginTop: 6 }}><b>{r.name || 'Anonymous'}</b>{r.verified && ' · verified student'} · took {Math.round(r.duration_seconds)}s</p>
                 </div>
                 <button className="btn btn-ghost btn-sm" disabled={!!reviewing} aria-busy={reviewing === r.id + 'reject'} onClick={() => review(r.id, 'reject')}>Reject</button>
                 <button className="btn btn-dark btn-sm" disabled={!!reviewing} aria-busy={reviewing === r.id + 'approve'} onClick={() => review(r.id, 'approve')}>Approve</button>
@@ -117,7 +117,7 @@ export default function Results({ id }) {
 
         <section className="section" aria-labelledby="export-title">
           <h2 id="export-title">Export</h2>
-          <p className="hint">Respondents appear as Anonymous unless they chose to share their name. Every one is a verified student. PDFs open a print view: choose "Save as PDF".</p>
+          <p className="hint">Respondents appear as Anonymous unless they chose to share their name. Every one is a student of your university. PDFs open a print view: choose "Save as PDF".</p>
           <div className="export-grid">
             <a className="export-btn" href={`#/print/${id}?mode=summary`}><FileText size={20} aria-hidden="true" /><span><b>Summary report</b><span>PDF · charts, counts, AI interpretation</span></span></a>
             <a className="export-btn" href={`#/print/${id}?mode=responses`}><Users size={20} aria-hidden="true" /><span><b>Answer sheets</b><span>PDF · one page per respondent</span></span></a>

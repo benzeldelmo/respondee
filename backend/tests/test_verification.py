@@ -20,9 +20,29 @@ def verification(client, owner, study):
     return client.get(f"/api/studies/{study.id}/results", headers=h(owner)).json()["verification"]
 
 
-def test_code_signup_marks_verified(client):
-    register(client)
+def test_mailed_code_marks_verified(client, monkeypatch):
+    sent = []
+    monkeypatch.setenv("RESPONDEE_SMTP_HOST", "smtp.example")
+    monkeypatch.setattr("app.mailer.send", lambda to, subject, body: sent.append(body) or True)
+    client.post("/api/auth/signup", json=BODY)
+    code = sent[0].split("code is ")[1][:6]
+    assert client.post("/api/auth/verify", json={"email": UNI, "code": code}).status_code == 200
     assert next(u for u in store_of(client).users.values() if u.email == UNI).email_verified is True
+
+
+def test_on_screen_demo_code_not_verified(client):
+    register(client)  # demo mode: the code is shown on screen, so nobody proved they own the inbox
+    assert next(u for u in store_of(client).users.values() if u.email == UNI).email_verified is False
+
+
+def test_results_rows_say_who_is_verified(client):
+    owner = signup(client, "Res")
+    study = make_study(client, owner["id"])
+    user = signup(client, "Ana")
+    store_of(client).users[user["id"]].email_verified = True
+    answer(client, study, user)
+    rows = client.get(f"/api/studies/{study.id}/results", headers=h(owner)).json()["responses"]
+    assert [r["verified"] for r in rows] == [True]
 
 
 def test_demo_signup_not_verified(client):
