@@ -163,7 +163,7 @@ export function Account() {
   return (
     <>
       <div className="set-row"><div className="set-label">Email</div><span className="set-value">{me.email}</span></div>
-      <div className="set-row"><div className="set-label">University</div><span className="set-value">{me.university?.name || me.community_name}</span></div>
+      <div className="set-row"><div className="set-label">University</div><span className="set-value">{me.university?.name || me.community_name}{me.university?.official && ' · Official research platform'}</span></div>
       <div className="set-row"><div className="set-label">Sign-in</div><span className="set-value">{google ? 'Google' : 'Email and password'}</span></div>
       <LinkRow href="#/wallet" icon={Shield} label="Tokens" hint={`${me.balance} tokens in your wallet`} />
       <div className="set-row">

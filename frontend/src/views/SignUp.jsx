@@ -130,7 +130,7 @@ export default function SignUp() {
               <PasswordInput id="confirm" value={confirm}
                 onChange={(e) => setConfirm(e.target.value)} autoComplete="new-password" required />
             </div>
-            {uni?.recognized && <UniversityBadge name={uni.name} logo={uni.logo} note="Your university community" />}
+            {uni?.recognized && <UniversityBadge name={uni.name} logo={uni.logo} note={uni.official ? 'Official research platform' : 'Your university community'} />}
             {uni?.error && <p className="hint" role="status">{uni.error}</p>}
             {uni && uni.recognized === false && (
               <div className="uni-request" role="region" aria-label="Request your university">

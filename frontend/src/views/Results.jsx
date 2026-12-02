@@ -83,6 +83,7 @@ export default function Results({ id }) {
           <div className="chips" style={{ marginBottom: 8 }}>
             <span className="chip chip-cat">{study.category}</span>
             {data.has_sample && <span className="chip chip-sample">Sample data</span>}
+            {data.verification?.official && <span className="chip chip-cat">Official research platform</span>}
           </div>
           <h2 style={{ fontSize: 22 }}>{study.title}</h2>
         </div>
@@ -93,6 +94,9 @@ export default function Results({ id }) {
           <div className="panel"><div className="stat-big num">{counted}<span className="muted" style={{ fontSize: 18 }}> / {study.required_respondents}</span></div><p className="muted">responses counted</p></div>
           <div className="panel"><div className="stat-big num">{flagged.length}</div><p className="muted">need your review</p></div>
         </div>
+        {data.verification?.total > 0 && (
+          <p className="notice good num">{data.verification.verified} of {data.verification.total} respondents are verified {data.verification.short} students.</p>
+        )}
 
         {flagged.length > 0 && (
           <section className="section">

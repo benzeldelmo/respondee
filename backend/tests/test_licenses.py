@@ -52,3 +52,10 @@ def test_non_admin_403(client):
     ana = signup(client, "Ana")
     r = client.put("/api/admin/universities/batstate-u.edu.ph/license", json={"tier": "campus", "until": NEXT_YEAR}, headers=h(ana))
     assert r.status_code == 403
+
+
+def test_me_shows_official_university(client):
+    ana = signup(client, "Ana")
+    assert client.get("/api/me", headers=h(ana)).json()["university"]["official"] is False
+    client.app.state.store.licenses["batstate-u.edu.ph"] = {"tier": "pilot", "until": NEXT_YEAR}
+    assert client.get("/api/me", headers=h(ana)).json()["university"]["official"] is True

@@ -232,7 +232,7 @@ def user_out(u: User) -> dict:
     out = {"id": u.id, "email": u.email, "name": u.name, "balance": u.balance, "profile": u.profile,
            "community": u.community, "community_name": school["name"], "derived": None, "tags": [],
            "private_fields": sorted(u.private), "photo": u.photo, "bio": u.bio, "settings": u.settings,
-           "university": {"name": school["full_name"], "short": school["short"], "logo": school["logo"]},
+           "university": {"name": school["full_name"], "short": school["short"], "logo": school["logo"], "official": school["official"]},
            "is_admin": auth.is_admin(u)}
     if u.profile:
         out["derived"] = prof.derived(u.profile, u.community)

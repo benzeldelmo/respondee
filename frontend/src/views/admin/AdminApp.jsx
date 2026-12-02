@@ -183,8 +183,32 @@ function Requests({ ask }) {
   )
 }
 
+const TIERS = ['pilot', 'campus', 'university', 'system']
+
+function LicenseForm({ u, onSaved }) {
+  const { toast } = useApp()
+  const [tier, setTier] = useState(u.license?.tier || 'pilot')
+  const [until, setUntil] = useState(u.license?.until || '')
+  const [busy, setBusy] = useState(false)
+  async function run(method, body) {
+    setBusy(true)
+    try { await api(`/admin/universities/${u.domain}/license`, { method, body }); toast(method === 'PUT' ? 'License saved' : 'License removed'); onSaved() }
+    catch (e) { toast(e.message) } finally { setBusy(false) }
+  }
+  return (
+    <span className="set-actions">
+      <select className="input" aria-label={`License tier for ${u.short}`} value={tier} onChange={(e) => setTier(e.target.value)}>
+        {TIERS.map((t) => <option key={t} value={t}>{t}</option>)}
+      </select>
+      <input className="input" type="date" aria-label={`License valid until, ${u.short}`} value={until} onChange={(e) => setUntil(e.target.value)} />
+      <button type="button" className="btn btn-dark btn-sm" disabled={busy || !until} onClick={() => run('PUT', { tier, until })}>Save</button>
+      {u.license && <button type="button" className="btn btn-ghost btn-sm" disabled={busy} onClick={() => run('DELETE')}>Remove</button>}
+    </span>
+  )
+}
+
 function Universities() {
-  const { data, error } = useLoad('/admin/universities')
+  const { data, error, reload } = useLoad('/admin/universities')
   if (!data) return <Loading error={error} />
   return (
     <ul className="adm-list">
@@ -194,7 +218,9 @@ function Universities() {
             <b>{u.name}</b>
             <span className="muted">{u.domain} · {u.public ? 'Public' : u.public === false ? 'Private' : 'Type not set'} · {u.campuses ? `${u.campuses} campuses in the catalog` : 'No campus catalog: students type their campus and program'}</span>
           </div>
-          <span className="adm-row__meta"><b className="num">{u.students}</b> <span className="muted">students</span>{u.approved_by_admin && <span className="chip chip-cat" style={{ marginLeft: 8 }}>Added by admin</span>}</span>
+          <span className="adm-row__meta"><b className="num">{u.students}</b> <span className="muted">students</span>{u.approved_by_admin && <span className="chip chip-cat" style={{ marginLeft: 8 }}>Added by admin</span>}
+            <span className={`chip ${u.license?.active ? 'chip-cat' : 'chip-sample'}`} style={{ marginLeft: 8 }}>{u.license ? `${u.license.tier} until ${u.license.until}${u.license.active ? '' : ' (expired)'}` : 'No license'}</span></span>
+          <LicenseForm u={u} onSaved={reload} />
         </li>
       ))}
     </ul>

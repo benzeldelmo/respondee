@@ -23,6 +23,7 @@ function DocHead({ d, kind, now }) {
         <div><dt>University</dt><dd>{d.community_name}</dd></div>
         <div><dt>Responses counted</dt><dd>{counted} of {s.required_respondents}</dd></div>
         <div><dt>Total submitted</dt><dd>{d.responses.length}</dd></div>
+        {d.verification?.total > 0 && <div><dt>Verified respondents</dt><dd>{d.verification.verified} of {d.verification.total} confirmed a {d.verification.short} email</dd></div>}
         <div><dt>Generated</dt><dd>{fmtDate(now)}</dd></div>
       </dl>
       {d.responses.some((r) => r.sample) && <p className="pr-note">Includes sample responses seeded for the demo. They are not real students.</p>}
