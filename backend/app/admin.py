@@ -1,5 +1,6 @@
 """Admin API: everything an operator needs. Every route requires an admin; every write is audited."""
 import time
+from datetime import date
 from dataclasses import asdict
 from typing import Literal
 
@@ -19,6 +20,11 @@ class Reason(BaseModel):
         if not v.strip():
             raise ValueError("Give a reason")
         return v.strip()
+
+
+class LicenseIn(BaseModel):
+    tier: Literal["pilot", "campus", "university", "system"]
+    until: date
 
 
 class ApproveIn(BaseModel):
@@ -145,16 +151,32 @@ def register(app, store: Store, current_user, user_out, close_study, study_respo
         log(me, "reject_university", r.domain, body.reason)
         return asdict(r)
 
+    def uni_row(d: str) -> dict:
+        e = communities.universities.find(store, d)
+        return {"domain": d, "name": e["name"], "short": e["short"], "public": e["public"],
+                "campuses": len(e["catalog"]), "students": sum(1 for u in store.users.values() if u.community == d),
+                "approved_by_admin": d in store.universities, "license": communities.universities.license_of(store, d)}
+
     @app.get("/api/admin/universities")
     def unis(me: User = Depends(admin)):
-        domains = list(communities.universities.STATIC) + list(store.universities)
-        out = []
-        for d in domains:
-            e = communities.universities.find(store, d)
-            out.append({"domain": d, "name": e["name"], "short": e["short"], "public": e["public"],
-                        "campuses": len(e["catalog"]), "students": sum(1 for u in store.users.values() if u.community == d),
-                        "approved_by_admin": d in store.universities})
-        return out
+        return [uni_row(d) for d in list(communities.universities.STATIC) + list(store.universities)]
+
+    def recognized(domain: str) -> str:
+        if not communities.universities.find(store, domain):
+            raise HTTPException(404, "University not found")
+        return domain
+
+    @app.put("/api/admin/universities/{domain}/license")
+    def set_license(domain: str, body: LicenseIn, me: User = Depends(admin)):
+        store.licenses[recognized(domain)] = {"tier": body.tier, "until": body.until.isoformat()}
+        log(me, "set_license", domain, f"{body.tier} until {body.until.isoformat()}")
+        return uni_row(domain)
+
+    @app.delete("/api/admin/universities/{domain}/license")
+    def remove_license(domain: str, me: User = Depends(admin)):
+        store.licenses.pop(recognized(domain), None)
+        log(me, "remove_license", domain)
+        return uni_row(domain)
 
     # ---- users ----
     @app.get("/api/admin/users")

@@ -427,7 +427,8 @@ def create_app(seed: bool = True) -> FastAPI:
         entry = universities.find(store, community)
         if not entry:
             return {"recognized": False, "domain": community, "name": None, "short": None, "logo": None}
-        return {"recognized": True, "domain": community, "name": entry["name"], "short": entry["short"], "logo": entry["logo"]}
+        return {"recognized": True, "domain": community, "name": entry["name"], "short": entry["short"], "logo": entry["logo"],
+                "official": communities.school_info(community)["official"]}
 
     @app.post("/api/university-requests")
     def request_university(body: UniRequestIn):

@@ -8,7 +8,7 @@ def test_lookup_batstateu_subdomain(client):
     r = client.post("/api/universities/lookup", json={"email": "ana@g.batstate-u.edu.ph"})
     assert r.status_code == 200
     assert r.json() == {"recognized": True, "domain": "batstate-u.edu.ph", "name": BSU, "short": "BatStateU",
-                        "logo": "/logos/batstateu.png"}
+                        "logo": "/logos/batstateu.png", "official": False}
 
 
 def test_lookup_unrecognized_and_non_university(client):

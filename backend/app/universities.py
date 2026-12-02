@@ -3,6 +3,7 @@
 Static entries live here; universities an admin approves live in store.universities.
 BatStateU's catalog comes from the team's starter dataset (10 Nov 2026), which is not an
 officially verified admissions list: students can type a program that isn't listed."""
+from datetime import date, datetime, timedelta, timezone
 
 CABEIHM = "College of Accountancy, Business, Economics and International Hospitality Management"
 CICS = "College of Informatics and Computing Sciences"
@@ -123,6 +124,19 @@ def find(store, community: str | None) -> dict | None:
         return STATIC[community]
     store = store if store is not None else _active_store
     return store.universities.get(community) if store is not None else None
+
+
+TIERS = ("pilot", "campus", "university", "system")
+
+
+def license_of(store, domain: str) -> dict | None:
+    """The university's institutional license with an `active` flag, or None when it has none."""
+    store = store if store is not None else _active_store
+    lic = store.licenses.get(domain) if store is not None else None
+    if not lic:
+        return None
+    today = datetime.now(timezone(timedelta(hours=8))).date()  # Philippine time
+    return {**lic, "active": date.fromisoformat(lic["until"]) >= today}
 
 
 def catalog(store, community: str) -> list[dict]:

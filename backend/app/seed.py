@@ -121,6 +121,8 @@ def _in_days(n: int) -> str:
 def seed(store: Store) -> None:
     rng = random.Random(42)
     now = time.time()
+    # demo: BatStateU runs on a pilot license, so the official mark shows
+    store.licenses["batstate-u.edu.ph"] = {"tier": "pilot", "until": (date.today() + timedelta(days=180)).isoformat()}
     demo = _person(store, "demo-researcher", "Maiki Kin Tos", "BS Information Technology", 4, 21, "F",
                    ["Information Technology", "Education"])
     demo.email = "researcher@g.batstate-u.edu.ph"

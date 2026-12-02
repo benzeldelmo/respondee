@@ -23,11 +23,11 @@ def test_community_of(email, expected):
     assert community_of(email) == expected
 
 
-def test_school_info():
+def test_school_info(client):  # client binds a fresh, unseeded store: no license
     assert school_info("batstate-u.edu.ph") == {
         "domain": "batstate-u.edu.ph", "name": "BatStateU", "short": "BatStateU",
         "full_name": "Batangas State University – The National Engineering University",
-        "logo": "/logos/batstateu.png", "public": True}
+        "logo": "/logos/batstateu.png", "public": True, "official": False}
     assert school_info("stanford.edu")["name"] == "stanford.edu" and school_info("stanford.edu")["public"] is None
 
 

@@ -161,6 +161,7 @@ class Store:
         self.sessions: dict[str, str] = {}  # token -> user id
         self.reset_tokens: dict[str, dict] = {}  # reset token -> {user_id, expires_at, used}; see passwords.py
         self.contacts: dict[str, ContactMessage] = {}
+        self.licenses: dict[str, dict] = {}  # domain -> {tier, until (ISO date)}; see universities.license_of
         self.universities: dict[str, dict] = {}  # admin-approved, same shape as universities.STATIC entries
         self.uni_requests: dict[str, UniversityRequest] = {}
         self.reports: dict[str, Report] = {}

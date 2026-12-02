@@ -29,9 +29,11 @@ def community_of(email: str) -> str | None:
 def school_info(community: str) -> dict:
     entry = universities.find(None, community)
     if not entry:
-        return {"domain": community, "name": community, "short": community, "full_name": community, "logo": None, "public": None}
+        return {"domain": community, "name": community, "short": community, "full_name": community, "logo": None,
+                "public": None, "official": False}
+    lic = universities.license_of(None, community)
     return {"domain": community, "name": entry["short"], "short": entry["short"], "full_name": entry["name"],
-            "logo": entry["logo"], "public": entry["public"]}
+            "logo": entry["logo"], "public": entry["public"], "official": bool(lic and lic["active"])}
 
 
 def signup_error(email: str) -> tuple[int, str] | None:
