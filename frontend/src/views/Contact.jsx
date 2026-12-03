@@ -4,7 +4,7 @@ import { api } from '../api'
 import { useApp } from '../app-context'
 import { LandingFooter, LandingNav } from './Landing'
 
-const TOPICS = ['General', 'Research help', 'Report a problem', 'Privacy request']
+const TOPICS = ['General', 'University pilot', 'Research help', 'Report a problem', 'Privacy request']
 
 export default function Contact({ topic }) {
   const { me } = useApp()
@@ -45,7 +45,7 @@ export default function Contact({ topic }) {
       <LandingNav />
       <main className="legal">
         <h1>Contact us</h1>
-        <p className="legal-intro">Questions, research help, a problem to report, or a privacy request: send it here and Respondee Labs will reply by email.</p>
+        <p className="legal-intro">Questions, a university pilot, research help, a problem to report, or a privacy request: send it here and Respondee Labs will reply by email.</p>
         {sent ? (
           <p className="notice good" role="status"><CheckCircle2 size={16} style={{ display: 'inline', verticalAlign: -3 }} aria-hidden="true" /> Thanks, we'll get back to you by email.</p>
         ) : (

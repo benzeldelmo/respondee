@@ -60,7 +60,7 @@ class SignupIn(BaseModel):
 class ContactIn(BaseModel):
     name: str = Field(min_length=1, max_length=80)
     email: str = Field(pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$", max_length=200)
-    topic: Literal["General", "Research help", "Report a problem", "Privacy request"]
+    topic: Literal["General", "University pilot", "Research help", "Report a problem", "Privacy request"]
     message: str = Field(min_length=10, max_length=2000)
 
 

@@ -62,3 +62,8 @@ def test_contact_ok(client):
 ])
 def test_contact_validation(client, patch):
     assert client.post("/api/contact", json={**GOOD, **patch}).status_code == 422
+
+
+def test_contact_accepts_pilot_request(client):
+    body = {**GOOD, "topic": "University pilot", "message": "Our college would like a pilot."}
+    assert client.post("/api/contact", json=body).json() == {"ok": True}
