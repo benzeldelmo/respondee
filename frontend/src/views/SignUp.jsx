@@ -57,7 +57,9 @@ export default function SignUp() {
     setBusy(true)
     setError('')
     try {
-      setPending(await api('/auth/signup', { method: 'POST', body: { name, email, password } }))
+      const r = await api('/auth/signup', { method: 'POST', body: { name, email, password } })
+      if (r.token) signedIn({ ...r.user, token: r.token })  // no mail server: account opens without a code
+      else setPending(r)
     } catch (err) {
       setError(err.message)
     } finally {

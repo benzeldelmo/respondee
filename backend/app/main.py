@@ -303,7 +303,11 @@ def create_app(seed: bool = True) -> FastAPI:
             # a Google-only account must not get a password from anyone who only types its address
             raise HTTPException(409, "An account with this email already exists. Log in instead.")
         if not mailer.configured() and not show_codes():
-            raise HTTPException(503, "Email sign-up isn't available right now. Sign in with Google instead.")
+            # shortcut: no mail server, so the account opens at once, unverified; set RESPONDEE_SMTP_HOST to bring codes back
+            user = User(id=store.new_id("u"), email=email, name=body.name.strip(), community=communities.community_of(email),
+                        password_hash=passwords.hash_password(body.password), email_verified=False)
+            store.users[user.id] = user
+            return start_session(user)
         # the account exists only after the code sent to this address comes back: proves the person owns it
         code = f"{secrets.randbelow(10**6):06d}"
         store.pending_signups[email] = {"name": body.name.strip(), "password_hash": passwords.hash_password(body.password),

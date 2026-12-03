@@ -21,10 +21,14 @@ def test_wrong_code_refused_then_locked_after_five(client):
     assert client.post("/api/auth/verify", json={"email": UNI, "code": code}).status_code == 400
 
 
-def test_signup_closed_without_mail_or_demo(client, monkeypatch):
+def test_signup_without_mail_creates_unverified_account(client, monkeypatch):
     monkeypatch.setenv("RESPONDEE_DEV_AUTH", "0")
     monkeypatch.delenv("RESPONDEE_SMTP_HOST", raising=False)
-    assert client.post("/api/auth/signup", json=BODY).status_code == 503
+    r = client.post("/api/auth/signup", json=BODY).json()
+    assert "verify" not in r and "dev_code" not in r
+    assert r["token"]
+    user = client.app.state.store.users[r["user"]["id"]]
+    assert user.email_verified is False  # nothing proved the person owns the address
 
 
 def test_code_is_emailed_not_shown_in_production(client, monkeypatch):
