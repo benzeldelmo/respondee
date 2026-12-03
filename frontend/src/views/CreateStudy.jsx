@@ -102,7 +102,7 @@ export default function CreateStudy() {
                 {CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
               </select></div>
             <div className="field"><label htmlFor="deadline">Deadline</label>
-              <input id="deadline" type="date" className="input" value={f.deadline} onChange={set('deadline')} /></div>
+              <input id="deadline" type="date" className="input" min={new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10)} value={f.deadline} onChange={set('deadline')} /></div>
           </div>
         </div>
 

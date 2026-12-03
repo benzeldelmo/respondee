@@ -4,7 +4,7 @@ import time
 
 from app import ai, questions as Q
 from app.store import Question
-from conftest import agree, h, signup
+from conftest import agree, h, signup, in_days
 
 ALL = [
     {"type": "text", "text": "Your nickname?"},
@@ -28,7 +28,7 @@ GOOD = {
 
 
 def body(qs=ALL, **kw):
-    return {"title": "T", "abstract": "A", "category": "Education", "deadline": "2026-12-20",
+    return {"title": "T", "abstract": "A", "category": "Education", "deadline": in_days(30),
             "required_respondents": 2, "budget": 4, "questions": qs, **kw}
 
 

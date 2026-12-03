@@ -2,7 +2,7 @@ import pytest
 
 from app.matching import is_eligible
 from app.store import Response
-from conftest import ANY, DEFAULT_PROFILE, h, make_study, signup
+from conftest import ANY, DEFAULT_PROFILE, h, make_study, signup, in_days
 
 C = {"courses": [], "year_levels": [3], "age_min": 19, "age_max": 22, "sex": []}
 
@@ -52,8 +52,8 @@ def test_feed_excludes_answered(client):
 def test_feed_ranks_by_interest(client):
     res = signup(client, "Res")
     me = signup(client, "Me", more=True)
-    make_study(client, res["id"], title="health", category="Health Sciences", deadline="2026-11-12")
-    make_study(client, res["id"], title="tech", category="Information Technology", deadline="2026-12-30")
+    make_study(client, res["id"], title="health", category="Health Sciences", deadline=in_days(5))
+    make_study(client, res["id"], title="tech", category="Information Technology", deadline=in_days(40))
     titles = [s["title"] for s in client.get("/api/feed", headers=h(me)).json()]
     assert titles == ["tech", "health"]
 

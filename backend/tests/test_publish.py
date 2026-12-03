@@ -1,7 +1,7 @@
 import pytest
 
 from app import ai
-from conftest import ANY, h, signup
+from conftest import ANY, h, in_days, signup
 
 CRIT = {"courses": ["BS Information Technology"], "year_levels": [3], "age_min": 19, "age_max": 22, "sex": []}
 
@@ -11,7 +11,7 @@ def study_body(**over):
         "title": "Social media and study habits",
         "abstract": "A short survey.",
         "category": "Information Technology",
-        "deadline": "2026-12-01",
+        "deadline": in_days(30),
         "required_respondents": 5,
         "budget": 10,
         "eligibility_text": "3rd-year IT students aged 19-22",

@@ -732,6 +732,9 @@ def create_app(seed: bool = True) -> FastAPI:
     def publish(body: StudyIn, user: User = Depends(current_user)):
         if body.budget < 2 * body.required_respondents:
             raise HTTPException(400, f"Budget must be at least {2 * body.required_respondents} tokens (2 per respondent)")
+        deadline = matching.parse_deadline(body.deadline)
+        if deadline is None or deadline < matching.ph_today():
+            raise HTTPException(422, "Pick a deadline from today onward (YYYY-MM-DD).")
         questions = [q.to_question(f"q{i}") for i, q in enumerate(body.questions, 1)]
         for q in questions:
             err = qtypes.definition_error(q)
@@ -791,7 +794,7 @@ def create_app(seed: bool = True) -> FastAPI:
             raise HTTPException(403, "This questionnaire is for students with a different profile")
         if matching.has_answered(store, study.id, user.id):
             raise HTTPException(409, "You already answered this questionnaire")
-        if study.status != "open" or matching.is_full(store, study):
+        if study.status != "open" or matching.is_full(store, study) or matching.past_deadline(study):
             raise HTTPException(409, "This questionnaire is no longer taking responses")
         for q in study.questions:
             err = quality.answer_error(q, body.answers.get(q.id))

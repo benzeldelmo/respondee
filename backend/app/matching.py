@@ -1,5 +1,6 @@
 import math
 from dataclasses import asdict
+from datetime import date, datetime, timedelta, timezone
 
 from .communities import school_info
 from .profile import WORK_TRAITS, derived
@@ -98,6 +99,23 @@ def has_answered(store: Store, study_id: str, user_id: str) -> bool:
     return any(r.study_id == study_id and r.user_id == user_id for r in store.responses.values())
 
 
+def ph_today() -> date:
+    return datetime.now(timezone(timedelta(hours=8))).date()  # Philippine time
+
+
+def parse_deadline(value: str) -> date | None:
+    try:
+        return date.fromisoformat(value)
+    except (TypeError, ValueError):
+        return None
+
+
+def past_deadline(study: Study) -> bool:
+    """Open through the whole deadline day, Philippine time."""
+    d = parse_deadline(study.deadline)
+    return d is not None and d < ph_today()
+
+
 def is_full(store: Store, study: Study) -> bool:
     return answered_count(store, study.id) >= study.required_respondents
 
@@ -108,6 +126,7 @@ def rank_feed(store: Store, user) -> list[Study]:
         if s.status == "open" and not s.hidden and s.owner_id != user.id and s.community == user.community
         and not has_answered(store, s.id, user.id)
         and not is_full(store, s)
+        and not past_deadline(s)
         and match(user, s.criteria)[0] == "eligible"
     ]
     studies.sort(key=lambda s: s.deadline)

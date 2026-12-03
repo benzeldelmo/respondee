@@ -6,6 +6,11 @@ from fastapi.testclient import TestClient
 from app.main import create_app
 from app.store import Question, Study
 
+def in_days(n: int) -> str:
+    """ISO date n days from today, so fixtures never fall past their deadline."""
+    return (date.today() + timedelta(days=n)).isoformat()
+
+
 def years_ago(n: int, days: int = 0) -> str:
     """ISO date n years (and `days` more days) before today; Feb 29 falls back to Feb 28."""
     t = date.today()
@@ -86,7 +91,7 @@ def make_study(client, owner_id, **overrides):
     sid = store.new_id("s")
     fields = dict(
         id=sid, owner_id=owner_id, title="T", abstract="A", category="Information Technology",
-        deadline="2026-12-01", required_respondents=5, budget=10, reward=2, held=10,
+        deadline=in_days(30), required_respondents=5, budget=10, reward=2, held=10,
         eligibility_text="", criteria=dict(ANY),
         questions=[
             Question(id="q1", type="mc", text="Q1", options=["Yes", "No"]),
