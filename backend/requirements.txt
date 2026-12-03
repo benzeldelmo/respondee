@@ -8,3 +8,4 @@ httpx
 google-auth
 requests
 python-multipart==0.0.33
+psycopg[binary]

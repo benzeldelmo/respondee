@@ -14,9 +14,10 @@ from dotenv import load_dotenv
 from fastapi import Depends, FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import Response as RawResponse
 from starlette.concurrency import run_in_threadpool
+import asyncio
 from pydantic import BaseModel, Field, field_validator
 
-from . import admin, ads, ai, ai_demo, analysis, mailer, passwords, questions as qtypes, universities, auth, communities, matching, profile as prof, quality, stimuli, tokens
+from . import admin, ads, ai, ai_demo, analysis, mailer, passwords, persistence, questions as qtypes, universities, auth, communities, matching, profile as prof, quality, stimuli, tokens
 from .store import Comment, ContactMessage, Report, UniversityRequest, Question, Response, Store, Study, User
 
 load_dotenv()
@@ -990,8 +991,32 @@ def create_app(seed: bool = True) -> FastAPI:
         store.comments[c.id] = c
         return comment_out(c)
 
-    if seed:
-        from .seed import seed as run_seed
+    from .seed import seed as run_seed
+    if persistence.enabled():
+        persist = persistence.Persist(store)
+        persist.boot(run_seed if seed else None)  # loads the saved data; seeds only an empty database
+        lock = asyncio.Lock()  # one request at a time per server copy, so a save never mixes two requests
+
+        @app.middleware("http")
+        async def keep_in_database(request: Request, call_next):
+            if not request.url.path.startswith("/api/"):
+                return await call_next(request)
+            async with lock:
+                if request.method in ("GET", "HEAD", "OPTIONS"):
+                    await run_in_threadpool(persist.refresh)
+                    return await call_next(request)
+                await run_in_threadpool(persist.begin_write)
+                try:
+                    response = await call_next(request)
+                except Exception:
+                    await run_in_threadpool(persist.abort_write)
+                    raise
+                if response.status_code >= 500:
+                    await run_in_threadpool(persist.abort_write)
+                else:
+                    await run_in_threadpool(persist.commit_write)
+                return response
+    elif seed:
         run_seed(store)
     @app.post("/api/reports")
     def report(body: ReportIn, user: User = Depends(current_user)):

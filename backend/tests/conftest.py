@@ -1,3 +1,7 @@
+import os
+
+os.environ["SUPABASE_DB_URL"] = ""  # before app.main loads .env: tests never touch the real database
+
 from datetime import date, timedelta
 
 import pytest
@@ -53,6 +57,7 @@ def _env(monkeypatch):
     monkeypatch.setenv("RESPONDEE_DEV_AUTH", "1")
     monkeypatch.setenv("RESPONDEE_LIVE_AI", "1")  # existing AI tests exercise the live path; demo tests clear it
     monkeypatch.delenv("GOOGLE_CLIENT_ID", raising=False)
+    monkeypatch.delenv("SUPABASE_DB_URL", raising=False)  # tests never touch the real database
     monkeypatch.setenv("RESPONDEE_ADMIN_EMAILS", "boss@g.batstate-u.edu.ph, Chief@up.edu.ph")
 
 
