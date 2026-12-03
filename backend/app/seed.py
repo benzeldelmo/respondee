@@ -6,7 +6,7 @@ import time
 from pathlib import Path
 from datetime import date, timedelta
 
-from . import tokens
+from . import matching, tokens
 from .communities import community_of
 from .passwords import hash_password
 from .profile import program_field_for
@@ -48,8 +48,12 @@ CROWD_TRAITS = [["Full-time student"], ["Working student"], ["Full-time student"
                 ["Full-time student", "Student leader"], ["Part-time student", "Working student"]]
 
 
+WORK = {"type": "Part-time", "industry": "IT", "support": "Combination"}
+
+
 def _person(store: Store, uid: str, name: str, course: str, year: int, age: int, sex: str, interests,
             traits=None, i: int = 0):
+    traits = traits or ["Full-time student"]
     city, province = PLACES[i % len(PLACES)]
     campus, college = PLACEMENT.get(course, ("Pablo Borbon", "College of Arts and Sciences"))
     today = date.today().replace(day=min(date.today().day, 28))
@@ -58,9 +62,9 @@ def _person(store: Store, uid: str, name: str, course: str, year: int, age: int,
         "age": age, "birth_date": birth.isoformat(), "sex": sex, "city": city, "province": province, "region": "CALABARZON",
         "campus": campus, "college": college, "program_other": course not in sum((c["programs"] for c in _colleges(campus)), []),
         "program": course, "program_field": program_field_for(course), "year_level": year,
-        "traits": traits or ["Full-time student"], "interests": interests, "languages": ["Filipino", "English"],
+        "traits": traits, "interests": interests, "languages": ["Filipino", "English"],
         "answered_before": True, "conducted_before": False, "more_done": True,
-        "employment": None, "enrollment": None, "household": None,
+        "employment": WORK if "Working student" in traits else None, "enrollment": None, "household": None,
     })
     u.community = community_of(u.email)
     store.users[uid] = u
@@ -131,6 +135,12 @@ def seed(store: Store) -> None:
     crowd = [_person(store, f"student{i}", f"{FIRST[i]} {LAST[i % len(LAST)]}", "BS Information Technology",
                      3, rng.randint(19, 22), rng.choice("MF"), ["Information Technology"],
                      traits=CROWD_TRAITS[i % len(CROWD_TRAITS)], i=i) for i in range(30)]
+    # Demo-day respondent: a 3rd-year IT student who still has questionnaires to answer
+    respondent = _person(store, "demo-respondent", "Shea Ramos", "BS Information Technology", 3, 20, "F",
+                         ["Information Technology", "Health Sciences", "Business and Management"], i=7)
+    respondent.email = "respondent@g.batstate-u.edu.ph"
+    tokens.credit(store, respondent.id, 20, "welcome", "Demo account")
+
     owners = [
         _person(store, "owner-jonas", "Jonas Dela Cruz", "BS Nursing", 3, 21, "M", ["Health Sciences"]),
         _person(store, "owner-ana", "Ana Villanueva", "Bachelor of Secondary Education", 4, 22, "F", ["Education"]),
@@ -167,7 +177,7 @@ def seed(store: Store) -> None:
              ["Straight-lining: all Likert answers identical"])
     second = _study(store, demo, now, 6,
         title="Online versus face-to-face classes", category="Information Technology",
-        abstract="Which class format 3rd-year IT students prefer, and why.",
+        abstract="Which class format students prefer, and why.",
         caption="Quick one: online or face-to-face? 2 minutes.", deadline=_in_days(18),
         required_respondents=20, budget=40, eligibility_text="Any student", criteria=dict(ANY),
         questions=[Question("q1", "mc", "Which class format do you prefer?", ["Face-to-face", "Online", "A mix of both"]),
@@ -181,7 +191,7 @@ def seed(store: Store) -> None:
             abstract="How working students balance paid work with their class load, and what helps them keep up.",
             caption="Working while studying? I'd love to hear how you manage. 3 minutes, anonymous.",
             deadline=_in_days(28), required_respondents=20, budget=60,
-            criteria_extra={"traits_any": ["Working student"], "employed": True},
+            criteria_extra={"traits_any": ["Working student"], "employed": True}, eligibility_text="Working students",
             questions=[Question("q1", "mc", "How many hours do you work in a typical week?", ["Under 10", "10 to 20", "21 to 30", "Over 30"]),
                        Question("q2", "likert", "My job makes it hard to finish school requirements on time."),
                        Question("q3", "likert", "My employer is flexible with my class schedule.")])),
@@ -208,6 +218,8 @@ def seed(store: Store) -> None:
                        Question("q2", "mc", "Biggest expense?", ["Food", "Load and data", "Transport", "School supplies"]),
                        Question("q3", "likert", "I save part of my allowance every week.")])),
         (owners[3], 8, dict(title="Use of AI tools in programming classes", category="Computer Science",
+            criteria_extra={"programs": ["Information Technology", "Computer Science"]},
+            eligibility_text="IT and Computer Science students",
             abstract="How students use AI assistants for coding work, and whether they feel it helps them learn.",
             caption="Do you use AI for your coding labs? Honest answers only, it's anonymous.", deadline=_in_days(25),
             required_respondents=25, budget=75,
@@ -233,7 +245,7 @@ def seed(store: Store) -> None:
         (owners[2], 5, dict(title="Smart plant watering kit: rate the prototype design", category="Engineering",
             abstract="An Arduino Uno reads a soil moisture sensor and runs a small pump when the soil is dry. "
                      "Turn the 3D model around and tell us how it looks before we build the enclosure.",
-            caption="Engineering students, help us out! Spin the board around and rate the design.", deadline=_in_days(26),
+            caption="Help us out! Spin the board around and rate the design before we build it.", deadline=_in_days(26),
             required_respondents=15, budget=45,
             stimuli=[_stimulus(store, "model", "arduino-uno.glb", "model/gltf-binary", "arduino-uno.glb")],
             questions=[Question("q1", "likert", "The board layout looks easy to wire up."),
@@ -244,9 +256,10 @@ def seed(store: Store) -> None:
     studies = [main, second]
     for owner, hours, kw in others:
         extra = kw.pop("criteria_extra", {})
-        s = _study(store, owner, now, hours, eligibility_text="Any student" if not extra else "Working students",
+        s = _study(store, owner, now, hours, eligibility_text=kw.pop("eligibility_text", "Any student"),
                    criteria={**ANY, **extra}, **kw)
-        for u in rng.sample(crowd, rng.randint(3, 8)):
+        pool = [u for u in crowd if matching.match(u, s.criteria)[0] == "eligible"]  # only students who qualify answer
+        for u in rng.sample(pool, min(len(pool), rng.randint(3, 8))):
             _respond(store, rng, s, u)
         studies.append(s)
 
@@ -270,7 +283,7 @@ def seed(store: Store) -> None:
     # Demo-day logins: the password comes from the environment, never the (public) repo
     demo_password = os.environ.get("RESPONDEE_DEMO_PASSWORD")
     if demo_password:
-        demo.password_hash = admin.password_hash = hash_password(demo_password)
+        demo.password_hash = admin.password_hash = respondent.password_hash = hash_password(demo_password)
 
     msg = store.new_id("m")
     store.contacts[msg] = ContactMessage(msg, "Paolo Garcia", "paolo@g.batstate-u.edu.ph", "Research help",

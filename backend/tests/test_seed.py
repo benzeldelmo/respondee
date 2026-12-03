@@ -73,3 +73,29 @@ def test_seed_has_maybe_study():
     body = client.get("/api/me/may-qualify", headers=h(me)).json()
     assert body["count"] >= 1 and "more" in body["groups"]
     assert any(s["title"] == "Working students and academic load" for s in body["studies"])
+
+
+def test_every_seeded_answer_comes_from_a_student_who_qualifies():
+    from app import matching
+    store = seeded().app.state.store
+    wrong = [(store.studies[r.study_id].title, r.user_id) for r in store.responses.values()
+             if matching.match(store.users[r.user_id], store.studies[r.study_id].criteria)[0] != "eligible"]
+    assert wrong == []
+
+
+def test_every_seeded_study_has_students_who_qualify():
+    from app import matching
+    store = seeded().app.state.store
+    for s in store.studies.values():
+        n = sum(1 for u in store.users.values()
+                if u.profile and u.id != s.owner_id and matching.match(u, s.criteria)[0] == "eligible")
+        assert n > 0, s.title
+
+
+def test_demo_respondent_can_log_in_and_has_studies_to_answer(monkeypatch):
+    monkeypatch.setenv("RESPONDEE_DEMO_PASSWORD", "demo-pass-123")
+    client = seeded()
+    r = client.post("/api/auth/login", json={"email": "respondent@g.batstate-u.edu.ph", "password": "demo-pass-123"})
+    assert r.status_code == 200
+    feed = client.get("/api/feed", headers={"X-User-Id": "demo-respondent"}).json()
+    assert "Social media use and study habits of IT students" in [s["title"] for s in feed]
